@@ -1,7 +1,7 @@
 // A tela do MES: fila, bancada, qualidade, indicadores, detalhe da OP e configuração da bancada. Rotas por hash.
 // Os pedidos e a vitrine são da Loja, que tem a tela dela (link no topo).
 
-import { ProvedorAvisos, ProvedorIdioma, Topo, useRota } from '@aupro/interface';
+import { ProvedorAvisos, ProvedorIdioma, TecladoVirtual, Topo, useRota } from '@aupro/interface';
 import { useBancada } from './bancada.ts';
 import { textos, useIdioma } from './i18n/index.ts';
 import { Bancada, DetalheOp, Fila, Indicadores, Qualidade } from './paginas/mes.tsx';
@@ -12,6 +12,8 @@ export function App() {
     <ProvedorIdioma textos={textos}>
       <ProvedorAvisos>
         <Telas />
+        {/* teclado na tela para o monitor de toque (sem teclado físico) */}
+        <TecladoVirtual />
       </ProvedorAvisos>
     </ProvedorIdioma>
   );

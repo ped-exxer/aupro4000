@@ -48,6 +48,8 @@
 
   --raio: 12px;
   --raio-menor: 8px;
+  /* alvo de toque mínimo (tela de toque e celular): 44 px mesmo com a letra pequena do celular */
+  --toque: max(2.75rem, 44px);
   color-scheme: light;
 }
 
@@ -218,7 +220,8 @@ main:focus { outline: none; }
 }
 /* menu plano: links de texto na altura toda do topo; o ativo em negrito, com um traço fino na cor de destaque
    encostado na borda de baixo do topo (o mesmo traço, mais apagado, no hover) */
-.menu { display: flex; gap: .25rem; flex: 1; min-width: 0; align-self: stretch; margin-block: -.55rem; }
+.menu { display: flex; gap: .25rem; flex: 1; min-width: 0; align-self: stretch; margin-block: -.55rem; overflow-x: auto; scrollbar-width: none; }
+.menu::-webkit-scrollbar { display: none; }
 .menu a {
   position: relative; display: flex; align-items: center; padding: .55rem .7rem; text-decoration: none;
   color: rgb(255 255 255 / 78%); font-weight: 500; white-space: nowrap; transition: color .15s;
@@ -233,6 +236,9 @@ main:focus { outline: none; }
 .menu a[aria-current='page']::after { background: var(--topo-destaque); }
 .menu a:focus-visible { outline-offset: -4px; }
 .topo-extras { display: flex; align-items: center; gap: .4rem; margin-left: auto; }
+/* idioma e tema: no topo; no celular com o menu compacto, no painel do menu (`.menu-preferencias`) */
+.topo-preferencias { display: contents; }
+.menu-preferencias { display: none; }
 /* botões do topo: planos, com contorno discreto; os de só ícone nem contorno têm */
 .topo-botao {
   display: inline-flex; align-items: center; gap: .4rem; height: 2.2rem; padding: 0 .7rem; font: inherit; font-size: .9rem;
@@ -272,10 +278,11 @@ select.topo-botao option { color: #121923; background: #fff; }
   .outro-sistema span, .topo-estado span { display: none; }
   .outro-sistema, .topo-estado { width: 2.2rem; padding: 0; justify-content: center; }
 }
-/* menu compacto (opcional, `menuCompacto` no Topo; a Loja e o MES usam): no celular, o topo fica numa linha só e o
-   menu abre por um botão, como uma lista logo abaixo do topo (sem o texto da marca; o indicador do CLP fica) */
+/* menu compacto (opcional, `menuCompacto` no Topo; a Loja e o MES usam): no celular e no tablet (até 1024 px, onde
+   o menu e os botões do topo não cabem juntos numa linha), o topo fica numa linha só e o menu abre por um botão, como
+   uma lista logo abaixo do topo (sem o texto da marca; o indicador do CLP fica) */
 .topo-menu-botao { display: none; }
-@media (max-width: 760px) {
+@media (max-width: 1024px) {
   .topo-compacto .topo-dentro { flex-wrap: nowrap; position: relative; }
   .topo-compacto .marca-nome { display: none; }
   .topo-compacto .menu { display: none; }
@@ -289,6 +296,17 @@ select.topo-botao option { color: #121923; background: #fff; }
   .topo-compacto .menu a::after { left: 0; right: auto; top: .5rem; bottom: .5rem; width: 3px; height: auto; border-radius: 0 3px 3px 0; }
   .topo-compacto .menu a:hover { background: rgb(255 255 255 / 6%); }
   .topo-compacto .topo-menu-botao { display: inline-flex; }
+  .topo-compacto .topo-preferencias { display: none; }
+  .topo-compacto.menu-aberto .menu-preferencias {
+    display: flex; gap: .5rem; align-items: center; padding: .6rem 1.25rem .25rem; margin-top: .25rem;
+    border-top: 1px solid rgb(255 255 255 / 12%);
+  }
+}
+/* entre o tablet e o desktop largo, o menu do MES (cinco itens) e os botões do topo só cabem sem o nome da marca e
+   sem o texto do link para o outro sistema (fica o ícone, com o nome no title) */
+@media (min-width: 1025px) and (max-width: 1200px) {
+  .topo-compacto .marca-nome, .topo-compacto .outro-sistema span { display: none; }
+  .topo-compacto .outro-sistema { width: 2.2rem; padding: 0; justify-content: center; }
 }
 @media (max-width: 420px) {
   .marca-nome { font-size: .92rem; letter-spacing: .02em; }
@@ -396,6 +414,8 @@ tfoot td, tfoot th { border-top: 2px solid var(--borda-forte); border-bottom: no
 table.simples td { padding: .45rem .25rem; }
 table.simples td:first-child { padding-left: 0; }
 table.simples td:last-child { padding-right: 0; }
+/* celular: a tabela não espreme as colunas de texto (uma palavra por linha); rola de lado dentro do próprio contêiner */
+@media (max-width: 760px) { .tabela > table:not(.simples) { min-width: 32rem; } }
 
 /* ---------- selos e avisos ---------- */
 
@@ -495,6 +515,14 @@ table.simples td:last-child { padding-right: 0; }
 .dialogo-topo { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem .5rem; }
 .dialogo-corpo { padding: .5rem 1.25rem 1rem; overflow-y: auto; }
 .dialogo-rodape { display: flex; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; padding: .85rem 1.25rem; border-top: 1px solid var(--borda); background: var(--superficie-2); border-radius: 0 0 var(--raio) var(--raio); }
+
+/* QR code desta tela (botão no topo): o código grande, o endereço em texto embaixo */
+.qr-painel { display: flex; flex-direction: column; align-items: center; gap: .75rem; text-align: center; }
+.qr-painel > .campo { align-self: stretch; text-align: left; }
+.qr-painel p { margin: 0; max-width: 30rem; }
+.qr-codigo { display: block; width: min(18rem, 100%); height: auto; border-radius: var(--raio-menor); border: 1px solid var(--borda); }
+.qr-endereco { font: 700 1.05rem/1.35 ui-monospace, 'Cascadia Mono', Consolas, monospace; overflow-wrap: anywhere; }
+.qr-endereco a { display: inline-block; padding: .45rem 0; }
 
 /* ---------- linha do tempo (etapas de um pedido ou de uma batelada) ---------- */
 
@@ -739,6 +767,7 @@ table.simples td:last-child { padding-right: 0; }
 .pedido-itens .acao { min-width: 8.5rem; text-align: right; }
 @media (max-width: 760px) {
   .pedido-itens li { grid-template-columns: minmax(0, 1fr) auto; }
+  .pedido-itens .preco-item { grid-column: 2; }
   .pedido-itens .acao { grid-column: 1 / -1; text-align: left; min-width: 0; }
   .pedido-itens .acao:empty { display: none; }
 }
@@ -826,23 +855,28 @@ tr.destaque .posicao { background: var(--primaria); color: var(--primaria-texto)
    dedo; a vitrine tem botões − e +) e sem zoom ou seleção de texto por toque nos botões. */
 
 @media (any-pointer: coarse) {
-  .botao, .botao.pequeno, .botao.largo { min-height: 2.75rem; }
+  .botao, .botao.pequeno, .botao.largo { min-height: var(--toque); }
   .botao.pequeno { padding: .3rem .8rem; }
-  .botao.so-icone, .botao.so-icone.pequeno { width: 2.75rem; }
-  .topo-botao, .topo-estado { height: 2.75rem; }
-  .topo-botao.so-icone { width: 2.75rem; }
-  .marca { min-height: 2.75rem; }
-  input, select { min-height: 2.75rem; }
+  .botao.so-icone, .botao.so-icone.pequeno { width: var(--toque); }
+  .topo-botao, .topo-estado { height: var(--toque); }
+  .topo-botao.so-icone { width: var(--toque); }
+  .marca { min-height: var(--toque); }
+  input, select { min-height: var(--toque); }
   input[type='checkbox'] { width: 1.5rem; height: 1.5rem; }
-  label.marcar { min-height: 2.75rem; }
-  details.avancado > summary { min-height: 2.75rem; display: flex; align-items: center; gap: .5rem; padding: 0 .5rem 0 0; }
+  label.marcar { min-height: var(--toque); }
+  details.avancado > summary { min-height: var(--toque); display: flex; align-items: center; gap: .5rem; padding: 0 .5rem 0 0; }
   details.avancado > summary::before { content: '▸'; }
   details.avancado[open] > summary::before { content: '▾'; }
   summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
-  .quantidade button { width: 2.75rem; height: 2.75rem; }
-  .loja-contador-grande button { width: 3.25rem; height: 3.25rem; }
-  .fechar-aviso { min-width: 2.75rem; min-height: 2.75rem; place-items: center; }
-  .loja-progresso li > button, .loja-progresso-item { min-height: 2.75rem; }
+  .quantidade button { width: var(--toque); height: var(--toque); }
+  .loja-contador-grande button { width: max(3.25rem, 48px); height: max(3.25rem, 48px); }
+  /* links de texto (número da OP ou do pedido numa tabela, "voltar"): a área de toque cresce sem mexer no desenho */
+  td a:not(.botao), .pedido-itens a:not(.botao), .pedido-topo h2 a {
+    display: inline-block; padding: .85rem .9rem; margin: -.85rem -.9rem;
+  }
+  .voltar { min-height: var(--toque); margin-block: -.4rem .35rem; }
+  .fechar-aviso { min-width: var(--toque); min-height: var(--toque); place-items: center; }
+  .loja-progresso li > button, .loja-progresso-item { min-height: var(--toque); }
   td.acoes .linha, .loja-item-acoes, .falhas, .dialogo-rodape, .loja-livre-ajuste { gap: .75rem; }
   input[type='number'] { appearance: textfield; -moz-appearance: textfield; }
   input[type='number']::-webkit-inner-spin-button, input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
@@ -850,6 +884,12 @@ tr.destaque .posicao { background: var(--primaria); color: var(--primaria-texto)
   .botao, .topo-botao, .menu a, .loja-opcao, .loja-pronta, .quantidade, .loja-progresso button, .marca {
     -webkit-user-select: none; user-select: none;
   }
+}
+@media (any-pointer: coarse) and (max-width: 760px) {
+  .outro-sistema, .topo-estado { width: var(--toque); }
+}
+@media (any-pointer: coarse) and (min-width: 1025px) and (max-width: 1200px) {
+  .topo-compacto .outro-sistema { width: var(--toque); }
 }
 
 /* ---------- impressão (o certificado) ---------- */

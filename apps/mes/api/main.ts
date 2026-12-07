@@ -43,7 +43,7 @@ registrarRotasAdministracao(app, {
       mes.despachante.reiniciar();
     }),
 });
-registrarSistema(app, 'mes', { url: process.env.LOJA_URL_PUBLICA, porta: process.env.LOJA_PORTA_PUBLICA });
+registrarSistema(app, 'mes', { url: process.env.LOJA_URL_PUBLICA, porta: process.env.LOJA_PORTA_PUBLICA }, process.env.IPS_DA_REDE);
 
 /** Saúde do MES: 503 só se a base dele não responde (o gateway fora do ar aparece, mas o MES continua de pé). */
 app.get('/api/saude', async (_req, reply) => {

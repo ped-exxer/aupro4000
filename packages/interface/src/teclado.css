@@ -1,0 +1,66 @@
+/* Teclado virtual (teclado.tsx): fica preso embaixo da tela, com as cores do tema (claro/escuro) de estilo.css.
+   Enquanto ele está aberto, o <html> tem a classe `teclado-aberto` e a variável `--teclado-altura`: a página ganha
+   espaço embaixo para rolar o campo para cima do teclado, e o diálogo aberto sobe para caber acima dele. */
+
+.teclado-virtual {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 70;
+  padding: .5rem max(.5rem, env(safe-area-inset-left)) calc(.5rem + env(safe-area-inset-bottom)) max(.5rem, env(safe-area-inset-right));
+  background: var(--superficie-2); border-top: 1px solid var(--borda-forte); box-shadow: 0 -6px 24px rgb(16 24 40 / 18%);
+  color: var(--texto); font-family: inherit;
+  -webkit-user-select: none; user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.teclado-linhas { display: flex; flex-direction: column; gap: .4rem; max-width: 68rem; margin: 0 auto; }
+.teclado-virtual.numerico .teclado-linhas, .teclado-visor { max-width: 24rem; }
+.teclado-linha { display: flex; gap: .4rem; }
+
+.teclado-tecla {
+  flex: 1 1 0; min-width: 0; min-height: 3.25rem; padding: 0 .25rem;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--borda); border-bottom-color: var(--borda-forte); border-radius: var(--raio-menor);
+  background: var(--superficie); color: var(--texto); box-shadow: var(--sombra);
+  font: inherit; font-size: 1.3rem; line-height: 1; cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.teclado-tecla:active { background: var(--primaria-fundo); border-color: var(--primaria); transform: translateY(1px); }
+.teclado-tecla.especial { background: var(--neutro-fundo); font-size: 1rem; font-weight: 600; }
+.teclado-tecla.especial:active { background: var(--primaria-fundo); }
+.teclado-tecla[aria-pressed='true'] { background: var(--primaria-fundo); border-color: var(--primaria); color: var(--primaria-forte); }
+.teclado-tecla.travado { background: var(--primaria); border-color: var(--primaria); color: var(--primaria-texto); }
+.teclado-tecla.enter { background: var(--primaria); border-color: var(--primaria); color: var(--primaria-texto); font-size: 1.1rem; font-weight: 700; }
+.teclado-tecla.enter:active { background: var(--primaria-forte); }
+.teclado-tecla.vazio { visibility: hidden; }
+.teclado-virtual.numerico .teclado-tecla { min-height: 3.5rem; font-size: 1.5rem; }
+.teclado-virtual.numerico .teclado-tecla.especial { font-size: 1.15rem; }
+
+/* o que se digitou num campo numérico (o campo do navegador não mostra "12," pela metade) */
+.teclado-visor {
+  margin: 0 auto .4rem; padding: .35rem .75rem; min-height: 2.5rem; border-radius: var(--raio-menor);
+  background: var(--superficie); border: 1px solid var(--borda); font-size: 1.4rem; text-align: right;
+  font-variant-numeric: tabular-nums; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+
+/* teclado desligado: botão discreto para ligar, enquanto um campo tem o foco */
+.teclado-ligar {
+  position: fixed; left: max(1rem, env(safe-area-inset-left)); bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 70;
+  width: 3rem; height: 3rem; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid var(--borda-forte); background: var(--superficie); color: var(--suave); box-shadow: var(--sombra-alta);
+  opacity: .85; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.teclado-ligar:hover, .teclado-ligar:active { opacity: 1; color: var(--primaria); border-color: var(--primaria); }
+
+/* espaço para o teclado: a página rola o campo para cima dele; o diálogo sobe e encolhe */
+html.teclado-aberto body { padding-bottom: var(--teclado-altura, 0px); }
+html.teclado-aberto .dialogo[open] {
+  margin-top: .75rem; margin-bottom: calc(var(--teclado-altura, 0px) + .75rem);
+  max-height: calc(100dvh - var(--teclado-altura, 0px) - 1.5rem);
+}
+html.teclado-aberto .dialogo[open] .dialogo-caixa { max-height: calc(100dvh - var(--teclado-altura, 0px) - 1.5rem); }
+
+@media (max-width: 640px) {
+  .teclado-linhas, .teclado-linha { gap: .25rem; }
+  .teclado-tecla { font-size: 1.1rem; }
+}
+
+@media print {
+  .teclado-virtual, .teclado-ligar { display: none !important; }
+}

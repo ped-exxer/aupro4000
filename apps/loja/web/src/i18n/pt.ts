@@ -28,7 +28,6 @@ export const pt = {
     nomeDica: 'Só o nome: ele aparece no pedido e no certificado.',
     nomeFalta: 'Informe o seu nome para confirmar.',
     confirmar: 'Confirmar pedido',
-    semPagamento: 'Não há pagamento: a confirmação só registra o pedido.',
     mesForaDoAr: 'O MES não responde: dá para ver o catálogo, mas os pedidos ficam recusados até ele voltar.',
     receitasProntas: 'Receitas prontas',
     receitasDica: 'Atalho: escolha uma e vá direto à quantidade. Ou monte a sua abaixo.',

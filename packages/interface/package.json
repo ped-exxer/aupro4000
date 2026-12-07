@@ -9,7 +9,8 @@
     "./i18n/*": "./src/i18n/*.ts"
   },
   "dependencies": {
-    "@aupro/dominio": "*"
+    "@aupro/dominio": "*",
+    "uqr": "^0.1.3"
   },
   "peerDependencies": {
     "react": "^19.3.1"

@@ -27,7 +27,7 @@ registrarErros(app);
 /** Itens cujo pedido está sendo gravado agora: o acompanhamento do feed espera por eles (mudancas.ts). */
 const emAndamento: EmissoesEmAndamento = new Set();
 criarErp(app, banco, mes, tempoReal, emAndamento);
-registrarSistema(app, 'loja', { url: process.env.MES_URL_PUBLICA, porta: process.env.MES_PORTA_PUBLICA });
+registrarSistema(app, 'loja', { url: process.env.MES_URL_PUBLICA, porta: process.env.MES_PORTA_PUBLICA }, process.env.IPS_DA_REDE);
 const acompanhamento = acompanharMes({ banco, mes, tempoReal, emAndamento });
 
 /** Saúde da Loja: 503 só se a base dela não responde (o MES fora do ar aparece, mas a Loja continua de pé). */

@@ -532,7 +532,6 @@ function Revisao({ catalogo, titulo, navegar, outro }: { catalogo: Catalogo; tit
             {t.vitrine.confirmar}
           </Botao>
         </form>
-        <Aviso tom="info" icone="info">{t.vitrine.semPagamento}</Aviso>
       </aside>
     </div>
   );

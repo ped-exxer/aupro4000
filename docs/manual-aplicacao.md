@@ -26,7 +26,7 @@ sensores e atuadores estão no [Manual dos instrumentos](instrumentos.md).
 
 A aplicação fecha, numa aula, o caminho de uma indústria 4.0 pelos níveis da norma ISA-95. O "produto" é uma
 **batelada** de água aquecida: o cliente escolhe o volume e a temperatura, a bancada prepara a água no TQ-01 (10 L,
-fechado, pressurizado e aquecido) e a transfere para o TQ-02 (25 L, aberto). Não há pagamento real nem entrega física.
+fechado, pressurizado e aquecido) e a transfere para o TQ-02 (25 L, aberto). Não há entrega física.
 
 | Nível | Sistema | O que faz |
 |---|---|---|
@@ -153,7 +153,7 @@ de"). O pedido é montado em passos:
 3. **Temperatura** ("Em que temperatura?"): as opções ou **Outro valor**, de 40 a 65 °C. Um valor fora das receitas
    vira o produto **Sob medida** (o cliente escolhe só volume e temperatura; vazão e pressão vêm do produto).
 4. **Quantidade**: **Adicionar ao pedido**, até 10 unidades por pedido. Cada unidade é uma batelada e vira uma OP.
-5. **Revisar**: dá para **Adicionar outro tipo**; em **Seu nome**, só o nome; **Confirmar pedido**. Não há pagamento.
+5. **Revisar**: dá para **Adicionar outro tipo**; em **Seu nome**, só o nome; **Confirmar pedido**.
 
 Ao confirmar, a Loja grava o pedido numa transação que só termina depois que o MES emitiu as OPs. Se o MES não
 responde, o pedido é recusado com uma mensagem clara e nada fica gravado pela metade. O carrinho, no topo, mostra as

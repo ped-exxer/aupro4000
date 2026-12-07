@@ -29,7 +29,6 @@ export const es: typeof pt = {
     nomeDica: 'Solo el nombre: aparece en el pedido y en el certificado.',
     nomeFalta: 'Escriba su nombre para confirmar.',
     confirmar: 'Confirmar pedido',
-    semPagamento: 'No hay pago: la confirmación solo registra el pedido.',
     mesForaDoAr: 'El MES no responde: puede ver el catálogo, pero los pedidos se rechazan hasta que vuelva.',
     receitasProntas: 'Recetas listas',
     receitasDica: 'Atajo: elija una y vaya directo a la cantidad. O arme la suya abajo.',

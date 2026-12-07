@@ -1,10 +1,12 @@
 // Topo das duas telas: "AUPRO4000 · Loja" ou "AUPRO4000 · MES" bem visível (cada sistema com a sua cor), o menu do
-// sistema, o link para o outro sistema, o idioma e o tema. Rotas por hash (#/fila).
+// sistema, o link para o outro sistema, o QR code desta tela (para abrir no celular), o idioma e o tema. Rotas por
+// hash (#/fila). No celular (menu compacto), o idioma e o tema vão para o painel do menu.
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { Icone } from './componentes.tsx';
 import { useIdioma, type Idioma } from './idioma.ts';
 import { useConexao, useDados } from './infra.ts';
+import { BotaoQr, DialogoQr } from './qr.tsx';
 import { TEMAS, useTema } from './tema.ts';
 
 export type NomeSistema = 'loja' | 'mes';
@@ -59,6 +61,7 @@ export function Topo({ sistema, menu, marcada, extra, menuCompacto = false }: {
   const outro = useOutroSistema();
   const noAr = useConexao();
   const [menuAberto, setMenuAberto] = useState(false);
+  const [qrAberto, setQrAberto] = useState(false);
   useEffect(() => {
     document.title = `${t.titulo} · ${t.sistema[sistema]}`;
     document.documentElement.dataset.sistema = sistema;
@@ -80,6 +83,25 @@ export function Topo({ sistema, menu, marcada, extra, menuCompacto = false }: {
     };
   }, [menuAberto]);
   const proximoTema = TEMAS[(TEMAS.indexOf(tema) + 1) % TEMAS.length];
+  // idioma e tema: no topo; com o menu compacto no celular, dentro do painel do menu (o topo não comporta tudo)
+  const preferencias = (classe: string) => (
+    <div className={classe}>
+      <select className="topo-botao idioma" value={idioma} onChange={(e) => trocar(e.target.value as Idioma)} aria-label={t.idioma}>
+        <option value="pt">PT</option>
+        <option value="en">EN</option>
+        <option value="es">ES</option>
+      </select>
+      <button
+        type="button"
+        className="topo-botao so-icone"
+        onClick={() => trocarTema(proximoTema)}
+        aria-label={`${t.tema.rotulo}: ${t.tema[tema]}`}
+        title={`${t.tema.rotulo}: ${t.tema[tema]}`}
+      >
+        <Icone nome={ICONE_TEMA[tema]} />
+      </button>
+    </div>
+  );
 
   return (
     <>
@@ -100,29 +122,19 @@ export function Topo({ sistema, menu, marcada, extra, menuCompacto = false }: {
                 {m.rotulo}
               </a>
             ))}
+            {menuCompacto && preferencias('menu-preferencias')}
           </nav>
           <div className="topo-extras">
             {extra}
             {outro && (
-              <a className="topo-botao outro-sistema" href={`${outro}/`}>
+              <a className="topo-botao outro-sistema" href={`${outro}/`} title={sistema === 'loja' ? t.sistema.abrirMes : t.sistema.abrirLoja}
+                aria-label={sistema === 'loja' ? t.sistema.abrirMes : t.sistema.abrirLoja}>
                 <span>{sistema === 'loja' ? t.sistema.abrirMes : t.sistema.abrirLoja}</span>
                 <Icone nome="externo" tamanho={16} />
               </a>
             )}
-            <select className="topo-botao idioma" value={idioma} onChange={(e) => trocar(e.target.value as Idioma)} aria-label={t.idioma}>
-              <option value="pt">PT</option>
-              <option value="en">EN</option>
-              <option value="es">ES</option>
-            </select>
-            <button
-              type="button"
-              className="topo-botao so-icone"
-              onClick={() => trocarTema(proximoTema)}
-              aria-label={`${t.tema.rotulo}: ${t.tema[tema]}`}
-              title={`${t.tema.rotulo}: ${t.tema[tema]}`}
-            >
-              <Icone nome={ICONE_TEMA[tema]} />
-            </button>
+            <BotaoQr aoAbrir={() => { setMenuAberto(false); setQrAberto(true); }} />
+            {preferencias('topo-preferencias')}
             {menuCompacto && (
               <button
                 type="button"
@@ -139,6 +151,7 @@ export function Topo({ sistema, menu, marcada, extra, menuCompacto = false }: {
           </div>
         </div>
       </header>
+      <DialogoQr aberto={qrAberto} aoFechar={() => setQrAberto(false)} />
       {!noAr && (
         <div className="faixa-sem-servidor" role="status">
           <Icone nome="semSinal" tamanho={16} /> {t.topo.semServidor}

@@ -29,7 +29,6 @@ export const en: typeof pt = {
     nomeDica: 'Just the name: it shows on the order and on the certificate.',
     nomeFalta: 'Enter your name to place the order.',
     confirmar: 'Place order',
-    semPagamento: 'There is no payment: confirming only records the order.',
     mesForaDoAr: 'The MES is not responding: you can browse the catalog, but orders are refused until it is back.',
     receitasProntas: 'Ready-made recipes',
     receitasDica: 'Shortcut: pick one and go straight to the quantity. Or build your own below.',

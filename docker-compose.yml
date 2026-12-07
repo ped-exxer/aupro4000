@@ -27,6 +27,8 @@ services:
       # link "Abrir o MES" no topo da tela: vazio = mesmo endereço da página, na porta do MES
       MES_URL_PUBLICA: ${MES_URL_PUBLICA:-}
       MES_PORTA_PUBLICA: ${PORTA_MES:-8081}
+      # QR code da tela para o celular: o contêiner só vê o IP interno dele; informe o IP do PC na rede (.env)
+      IPS_DA_REDE: ${IPS_DA_REDE:-}
       BANCO_HOST: banco
       BANCO_USUARIO: loja
       BANCO_SENHA: loja
@@ -54,6 +56,7 @@ services:
       # link "Abrir a Loja" no topo da tela: vazio = mesmo endereço da página, na porta da Loja
       LOJA_URL_PUBLICA: ${LOJA_URL_PUBLICA:-}
       LOJA_PORTA_PUBLICA: ${PORTA_LOJA:-8080}
+      IPS_DA_REDE: ${IPS_DA_REDE:-}
       BANCO_HOST: banco
       BANCO_USUARIO: mes
       BANCO_SENHA: mes

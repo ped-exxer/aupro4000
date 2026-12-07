@@ -1,7 +1,7 @@
 // A tela da Loja (ERP): vitrine, pedidos, faturas, catálogo, certificado. Rotas por hash. Sem login e sem papéis.
 // A produção (fila, bancada, qualidade, indicadores) é do MES, que tem a tela dele (link no topo).
 
-import { Icone, ProvedorAvisos, ProvedorIdioma, Topo, useRota } from '@aupro/interface';
+import { Icone, ProvedorAvisos, ProvedorIdioma, TecladoVirtual, Topo, useRota } from '@aupro/interface';
 import { textos, useIdioma } from './i18n/index.ts';
 import { ProvedorCarrinho, useCarrinho } from './carrinho.tsx';
 import { Acompanhamento, Certificado } from './paginas/loja.tsx';
@@ -16,6 +16,8 @@ export function App() {
         <ProvedorCarrinho>
           <Telas />
         </ProvedorCarrinho>
+        {/* teclado na tela para o monitor de toque (sem teclado físico) */}
+        <TecladoVirtual />
       </ProvedorAvisos>
     </ProvedorIdioma>
   );

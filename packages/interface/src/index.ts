@@ -7,4 +7,7 @@ export * from './graficos.tsx';
 export * from './tema.ts';
 export * from './idioma.ts';
 export * from './topo.tsx';
+export * from './teclado.tsx';
+export * from './qr.tsx';
+export * from './endereco.ts';
 export type * from './tipos.ts';
