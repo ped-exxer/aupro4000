@@ -122,6 +122,69 @@ A potência do resistor e a taxa de resfriamento do trocador ainda não são con
 usa valores provisórios (`packages/dominio/src/ciclo.ts`: aquecer 1,4 s por °C e por litro, resfriar 8 s por °C e
 por litro). Meça na bancada (os `Tempo*` do bloco da OP concluída servem para isso).
 
+### 4.4 Rotação da bomba B1 (limite de 80 %)
+
+A motobomba B1 (WEG 1,50 kW, 3475 rpm, inversor **FY-102**) é forte demais para a bancada. O programa do CLP a
+limita a **80 % da rotação nominal** (≈ 2780 rpm; NSOLL 100 % = 13107) por uma **escala**: para a IHM, o
+supervisório, o MES e as malhas PID a faixa continua **0–100 %**, mas 100 % na tela = 80 % real no motor (50 % na
+tela = 40 % real ≈ 1390 rpm). O FB1 `FB_Inversor_G120` faz
+`NSOLL = SP % × Vel_Max_Pct / 100 × 16384 / 100` e mostra `Vel_Pct = NIST % × 100 / Vel_Max_Pct`. O valor fica em
+`DB_OP.Param.FY102_Vel_Max_Pct` (80.0); para mudar, troque o valor inicial e carregue o DB (100.0 = sem limite).
+O `DB_OP` não é retentivo: o valor inicial novo vale a partir da próxima partida da CPU (ou de uma reinicialização
+do DB).
+O FY-105 (ventilador M1) não tem escala.
+
+### 4.5 Escala do nível do TQ-02 (LIT-101)
+
+O `SpVolume` e o `VolumeProduzido` dependem da escala do LIT-101 (VPT10). O FC2 `FC_Entradas_Processo` faz
+`litros = MAX(0, (bruto + Nivel_Offset) × Nivel_Fator_L)`, com `DB_IHM.Param.Nivel_Offset` = −161.157 e
+`DB_IHM.Param.Nivel_Fator_L` = 0.0522424 L por unidade do bruto (unidade não confirmada, provável Pa). Os valores vêm
+da calibração em campo de 09/12/2026: reta pelos pontos de 5 % e 100 %, com 100 % = 25,00 L exatos no nível que o
+usuário definiu como cheio, lido com o nível parado (o ponto de 50 % lê ~51,5 %; tabela em
+`docs/instrumentos-notas.md`). O `DB_IHM` não é
+retentivo: o valor inicial novo vale depois do download e de uma passagem STOP→RUN; sem parar a CPU, mude o valor
+atual online (tabela de observação).
+
+**TQ-02 cheio pelo LIT-101 (FC6).** Além do LSH-101, o FC6 `FC_Comandos_Intertravamentos` trata o TQ-02 como cheio
+quando o LIT-101 está em status bom e `NIVEL_LITROS` ≥ `DB_OP.Param.Nivel_Max_L` (25,0 L = 100 %); libera abaixo de
+`Nivel_Max_L − DB_OP.Param.Nivel_Histerese_L` (1,25 L, ou seja 23,75 L). Com ele ativo (`DB_OP.Interno.Nivel_Max_Ativa`):
+
+- a B1 perde a permissão (`permBomba`, como o LSH-101): comando manual, seletora S1 e malhas da bomba caem (a seletora
+  pede rearme), e a OP pausa por intertravamento nas etapas que usam a B1 (`DB_IHM.Status.Permissao_Bomba` = 0);
+- a FV-102 fecha: o comando manual é zerado e `Sup_Hab_Valvula` e `Hab_PID_Valvula` ficam em 0. Sem isso o TQ-02
+  continuaria enchendo pela pressão do TQ-01 com a B1 parada;
+- alarme em `DB_IHM.Alarmes_W2` bit 12 (`DB_OP.Alarme.Nivel_Max_TQ02`; no DB30 em `Leitura.Alarmes_W2`) e código 7
+  no MES (`nivelAltoTq02`, o mesmo do LSH-101). A IHM ainda não tem texto para esse bit;
+- o setpoint da malha de nível (`SP_Nivel`) fica limitado a 23,75 L, para a malha não encher o TQ-02 até o corte.
+
+Com o LIT-101 em status ruim o corte por software não atua (sem medida): fica só o LSH-101 (`%I0.5` e o corte por
+fio pelo RA7). Os dois parâmetros ficam no `DB_OP` (otimizado, não retentivo); para mudar, troque o valor inicial e
+carregue o DB.
+
+### 4.6 Torre de sinalização (DV2520)
+
+A torre IO-Link (ifm DV2520, AL1306 porta X0.5) acende **inteira numa cor só** (os 5 segmentos iguais), a do estado
+de maior prioridade. Quem decide é a seção 7 do FC5 `FC_Acionamentos`:
+
+| Prioridade | Estado | Torre (os 5 segmentos) | Código do byte |
+|---|---|---|---|
+| 1 | Falha grave: emergência, falha do FY-102 ou do FY-105, B1 ou M1 comandado sem girar | vermelho fixo | 16#04 |
+| 2 | Alarme de processo: algum bit em `DB_IHM.Alarmes_W1`/`W2` que não é falha grave (intertravamento, instrumento ruim, seletora a rearmar) | âmbar piscando 1 Hz | 16#06 / 16#00 |
+| 3 | Alguma carga ligada: bomba B1 (`SD FY102`), aquecedor (`SD TZ104`) ou arrefecimento M1 (`SD FY105`) | verde fixo | 16#02 |
+| 4 | Pronta: sem alarme e nada ligado | branco fixo | 16#07 |
+
+O âmbar pisca pelo próprio CLP: o FC5 alterna âmbar e apagado com o `Clock_1Hz` (a aparência da torre fica em 0,
+fixo). O segmento azul de "malha PID ativa" da versão anterior deixou de existir; as malhas ativas aparecem na IHM.
+O FC13 recalcula a coluna luminosa do `MB_Simulador` (verde, amarela, vermelha) do mesmo código de cor; branco não
+existe lá (as três apagadas).
+
+Formato da DV2520 no modo RGB (índice 684 = 1, padrão de fábrica; IODD ifm DeviceID 1075): 6 bytes de saída,
+`%QB280`–`%QB285`, sem dados de entrada (`IOL_TORRE_IN` fica sem uso). Byte 0 = buzzer (a DV2520 não tem: fica 0);
+bytes 1 a 5 = segmentos 5 (topo), 4, 3, 2 e 1 (base). Cada byte de segmento = aparência × 16 + cor; cor: 0 apagado,
+1 azul, 2 verde, 3 ciano, 4 vermelho, 5 roxo, 6 âmbar, 7 branco, 8 limão; aparência: 0 fixo, 1/2/3 piscando
+lento/médio/rápido. `IOL_TORRE_OUT0` (`%QD280`) leva os bytes 0–3 (o byte 0 é o mais significativo da DWord) e
+`IOL_TORRE_OUT1` (`%QD284`) os bytes 4–7 (6 e 7 sem uso).
+
 ## 5. Terminar a batelada
 
 No fim (concluída ou abortada), grave o bloco da OP concluída **com `OpConcluida` por último**:
@@ -165,7 +228,7 @@ histórico é o MES, que registra cada mudança.
 | 4 | `nivelBaixoTq01` | TQ-01 sem nível (resistência a seco) | LSL-104 |
 | 5 | `semVazaoB1` | B1 ligada sem vazão | FSL-102 |
 | 6 | `nivelBaixoReservatorio` | Reservatório sem água | LSL do reservatório |
-| 7 | `nivelAltoTq02` | TQ-02 cheio | LSH-101 |
+| 7 | `nivelAltoTq02` | TQ-02 cheio | LSH-101, ou LIT-101 ≥ 25 L (`DB_OP.Param.Nivel_Max_L`, FC6) |
 | 8 | `nivelBaixoTq02` | TQ-02 sem nível quando deveria ter produto | LSL-101 |
 | 9 | `faltaArInstrumento` | Falta de ar de instrumento (reservado: o programa ainda não lê o PTT-106) | PTT-106 |
 | 10 | `falhaInversorB1` | Falha do inversor da bomba B1 | FY-102 (`%I1.2`) |

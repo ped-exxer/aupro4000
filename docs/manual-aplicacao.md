@@ -752,7 +752,7 @@ Tabela única para manter: se um bloco for renomeado no TIA, atualize só a colu
 | OB1 | Main | Ciclo principal: chama FC6, FC5, FC2, FC8, FC1, FC10 e FC7, nessa ordem |
 | OB30 | Cyclic interrupt | Interrupção cíclica de 100 ms com as 5 malhas PID |
 | FC1 | FC_Saidas_Analogicas | Velocidade em % da bomba (`SP_FY102_PCT`) e do ventilador (`SP_FY105_PCT`), potência do aquecedor em %QW64 (0..27648 = 0..100 %), abertura da FV-105 pelo IO-Link |
-| FC2 | FC_Entradas_Processo | Valores de processo: nível do TQ-02 em litros (offset e fator do `DB_IHM.Param`), temperatura do VTT10, pressão e vazão; cópia para a IHM |
+| FC2 | FC_Entradas_Processo | Valores de processo: nível do TQ-02 em litros, `MAX(0, (bruto + offset) × fator)` com offset e fator do `DB_IHM.Param` (−161.157 e 0.0522424, calibração em campo de 09/12/2026, reta pelos pontos de 5 % e 100 %), temperatura do VTT10, pressão e vazão; cópia para a IHM |
 | FC3 | FC_Modbus_Palavras_Real | Junta dois registradores Modbus num Real (IEEE 754); valor "não disponível" vira 0.0 |
 | FC4 | FC_Decodifica_Fator_Potencia | Decodifica o fator de potência do PM5340 (codificação 4Q FP PF) |
 | FC5 | FC_Acionamentos | Saídas digitais (permissões dos inversores, KM1 do aquecedor, dreno VY-01), setpoint da FV-102, torre de sinalização IO-Link |
@@ -784,17 +784,22 @@ Só uma malha pode comandar a bomba: se mais de uma entre nível, pressão e vaz
 
 | Equipamento | Pode ligar quando | Também por fio |
 |---|---|---|
-| Bomba B1 (FY102) | Emergência OK **e** sem LSH-101 (TQ-02 cheio) **e** sem LSL-105 (reservatório baixo) **e** sem FSL-102 (contraseco) **e** sem PSH-103 (pressão alta) | Relés RA7 (LSH-101), RA8 (LSL-105) e RA9 (FSL-102) abrem a marcha do FY102 |
-| Aquecedor TZ-104 | Emergência OK **e** sem TSH-104 (temperatura alta) **e** TQ-01 com nível (LSL-104) | Relé RA6 (TSH-104) abre a bobina do KM1 |
+| Bomba B1 (FY102) | Emergência OK **e** sem LSH-101 (TQ-02 cheio) **e** TQ-02 abaixo de 25 L pelo LIT-101 (corte por software, ver abaixo) **e** sem LSL-105 (reservatório baixo) **e** sem FSL-102 (contraseco) **e** sem PSH-103 (pressão alta) | Relés RA7 (LSH-101), RA8 (LSL-105) e RA9 (FSL-102) abrem a marcha do FY102 |
+| Aquecedor TZ-104 | Emergência OK **e** sem TSH-104 (temperatura alta) **e** TQ-01 com nível (LSL-104) **e** sem PSH-103 (pressão alta) | Relé RA6 (TSH-104) abre a bobina do KM1 |
 | Dreno VY-01 | Emergência OK; fechado enquanto a malha da válvula estiver ativa | — |
 | Arrefecimento (FY105, M1) | Emergência OK | — |
-| Válvula FV-102 | Emergência OK; manual só pela IHM | — |
+| Válvula FV-102 | Emergência OK **e** TQ-02 não cheio (LSH-101 nem LIT-101 ≥ 25 L); manual só pela IHM | — |
 
 Regras:
 
 - Emergência (%I1.4 = 0): zera todos os comandos da IHM. Os inversores param por STO (fiação do relé de segurança);
   o CLP tira a marcha.
 - Um intertravamento zera os comandos do equipamento cortado: para religar, é preciso um comando novo.
+- TQ-02 cheio pelo LIT-101 (desde 09/12/2026): com o transmissor em status bom e o nível ≥ 25,0 L (100 %,
+  `DB_OP.Param.Nivel_Max_L`) o CLP corta a B1 e fecha a FV-102 (manual e malha), sem depender só do LSH-101; libera
+  abaixo de 23,75 L (histerese `DB_OP.Param.Nivel_Histerese_L` = 1,25 L). Alarme em `Alarmes_W2` bit 12 e código 7
+  no MES. Com o LIT-101 em status ruim só o LSH-101 corta (entrada e fio). O setpoint da malha de nível fica limitado
+  a 23,75 L.
 - Seletora do painel que ficou ligada durante um corte só volta a valer depois de ir a 0 (rearme; alarme
   `Rearme_Seletora`).
 
@@ -822,7 +827,7 @@ O FB1 comanda cada inversor pelo telegrama padrão 1 (no inversor: p0922 = 1, en
 | Palavra | Sentido | Uso |
 |---|---|---|
 | STW1 | CLP → inversor | 16#047E = OFF1 (parado, pronto); 16#047F = ON (marcha); bit 7 = reconhecer falha (pulso de 500 ms) |
-| NSOLL_A | CLP → inversor | Referência de velocidade: 16384 (16#4000) = 100 % de p2000 |
+| NSOLL_A | CLP → inversor | Referência de velocidade: 16384 (16#4000) = 100 % de p2000 (no FY102, com a escala abaixo) |
 | ZSW1 | inversor → CLP | Bit 0 pronto, 2 em operação, 3 falha, 7 alarme, 9 controle pelo CLP (0 = sem comunicação) |
 | NIST_A | inversor → CLP | Velocidade real, 16384 = 100 % |
 
@@ -843,6 +848,21 @@ está em `Procedimento_G120_BOP2.txt`, na mesma pasta.
 O motor do M1 é muito pequeno para o PM240-2: se o BOP-2 recusar p0305 ou p0307 pelo limite mínimo, vale o menor
 valor aceito, anotado na folha do FY105.
 
+**Bomba B1 limitada a 80 % da nominal.** A motobomba B1 é forte demais para a bancada, então o programa limita o
+FY102 a **80 % de p2000 (≈ 2780 rpm de 3475 rpm)** por uma escala no FB1: para o operador (IHM, BluePlant, MES e
+PIDs) a faixa continua 0–100 %, mas **100 % na tela = 80 % real** no motor (50 % na tela = 40 % real ≈ 1390 rpm).
+
+| | Fórmula (FB1, entrada `Vel_Max_Pct`) | Exemplo com 80 |
+|---|---|---|
+| Referência ao inversor | `NSOLL = SP % × Vel_Max_Pct / 100 × 16384 / 100` | SP 100 % → 80 % → NSOLL 13107; SP 50 % → 40 % → NSOLL 6554 |
+| Velocidade mostrada | `Vel_Pct = NIST × 100 / 16384 × 100 / Vel_Max_Pct` | 80 % real (NIST 13107) → 100 % na tela |
+
+O limite fica em `DB_OP.Param.FY102_Vel_Max_Pct` (Real, valor inicial **80.0**; o FC10 o passa ao FB1 do FY102).
+Para mudar, troque o valor inicial no TIA e carregue o `DB_OP` (100.0 = sem limite; fora de 0 < x ≤ 100 o FB usa
+100). O `DB_OP` não é retentivo: o novo valor inicial passa a valer na próxima partida da CPU (STOP → RUN ou
+religar) ou se o DB for reinicializado no carregamento. O FY105 é chamado com `Vel_Max_Pct = 100.0` (1:1). Teste: comande 100 % na IHM; no BOP-2 do FY102 o r0021
+mostra ≈ 2780 rpm e a tela mostra 100 %.
+
 ### Instrumentos IO-Link (AL1306)
 
 | Porta | Equipamento | Endereço no CLP |
@@ -851,13 +871,35 @@ valor aceito, anotado na folha do FY105.
 | X0.2 | FTIT-105, vazão e temperatura do retorno | %ID220–%ID232, %IB236 |
 | X0.3 | PTT-105, pressão do TQ-01 | %ID240, %IB248 |
 | X0.4 | Conversor 2 × 0..10 V com dois conversores PT100 (TT-105a, TT-105b) | %IW260 (canal 1), %IW262 (canal 2), %IB268 |
-| X0.5 | Torre luminosa de 5 segmentos | %QD280 (saída), %ID280, %IB288 |
+| X0.5 | Torre de sinalização ifm DV2520 (5 segmentos RGB) | %QD280 e %QD284 (saída, 6 bytes), %IB288 (PQI); %ID280 sem uso (a DV2520 não tem entrada) |
 | X0.6 | PTT-106, pressão do ar de instrumento | %ID300, %IB308 |
 | X0.7 | Saída digital "HABILITA FY105" (RA5 → DI2 do FY105) | %Q320.0 (fica em 0: o FY105 vai pelo telegrama) |
 | X0.8 | Conversor 4..20 mA: AO1 → FV-105, AO2 → AI0 do FY105 | %QW340 (FV-105), %QW342 (fica em 0) |
 
 O bit 7 do PQI de cada porta diz se os dados são válidos. As escalas do FC8 são **provisórias** (0..27648 como ponto de
 partida): falta confirmar o modelo ifm e a IODD de cada instrumento.
+
+**Torre de sinalização (X0.5).** A torre acende inteira numa cor só (os 5 segmentos iguais), a do estado de maior
+prioridade (FC5, seção 7):
+
+| Prioridade | Estado | Torre (os 5 segmentos) | Código do byte |
+|---|---|---|---|
+| 1 | Falha grave: emergência, falha do FY-102 ou do FY-105, B1 ou M1 comandado sem girar | vermelho fixo | 16#04 |
+| 2 | Alarme de processo: algum bit em `DB_IHM.Alarmes_W1`/`W2` que não é falha grave (intertravamento, instrumento ruim, seletora a rearmar) | âmbar piscando 1 Hz | 16#06 / 16#00 |
+| 3 | Alguma carga ligada: bomba B1 (`SD FY102`), aquecedor (`SD TZ104`) ou arrefecimento M1 (`SD FY105`) | verde fixo | 16#02 |
+| 4 | Pronta: sem alarme e nada ligado | branco fixo | 16#07 |
+
+O âmbar pisca pelo CLP (`Clock_1Hz`: âmbar / apagado). O azul de "malha PID ativa" da versão anterior deixou de
+existir; as malhas ativas aparecem na IHM. O FC13 deriva a coluna luminosa do `MB_Simulador` (verde, amarela,
+vermelha) do mesmo código de cor; branco não existe lá. Exemplo: aquecedor ligado com um alarme do TIT-104 (VTT10)
+ativo → âmbar piscando na torre toda (o alarme de processo vence a carga ligada).
+
+Formato da DV2520 no modo RGB (índice 684 = 1, padrão de fábrica; IODD ifm DeviceID 1075): 6 bytes de saída,
+`%QB280`–`%QB285`, sem dados de entrada (`IOL_TORRE_IN` fica sem uso). Byte 0 = buzzer (a DV2520 não tem: fica 0);
+bytes 1 a 5 = segmentos 5 (topo), 4, 3, 2 e 1 (base). Cada byte de segmento = aparência × 16 + cor; cor: 0 apagado,
+1 azul, 2 verde, 3 ciano, 4 vermelho, 5 roxo, 6 âmbar, 7 branco, 8 limão; aparência: 0 fixo, 1/2/3 piscando
+lento/médio/rápido. `IOL_TORRE_OUT0` (`%QD280`) leva os bytes 0–3 (o byte 0 é o mais significativo da DWord) e
+`IOL_TORRE_OUT1` (`%QD284`) os bytes 4–7 (6 e 7 sem uso).
 
 ### Medidor de energia PM5340 (Modbus TCP)
 
@@ -884,7 +926,7 @@ da fase A (reg. 3000). Se um passo demorar mais de 10 s, o FB2 marca erro e mant
 | %I0.3 | `ED CM LG ARREF FY105` | Seletora S4: arrefecimento (M1 e FV-105) |
 | %I0.4 | `ED LSL101` | LSL-101, nível baixo do TQ-02 (sem uso no programa) |
 | %I0.5 | `ED LSH101` | LSH-101, nível alto do TQ-02 (1 = alto) |
-| %I0.6 | `ED PSH103` | PSH-103, pressão alta no TQ-01 |
+| %I0.6 | `ED PSH103` | PSH-103, pressão alta no TQ-01 (contato NA: 1 = pressão alta; direto, sem relé) |
 | %I0.7 | `ED TSH104` | TSH-104, temperatura alta no TQ-01 |
 | %I1.0 | `ED LSL104` | LSL-104, nível do TQ-01 (0 = sem nível) |
 | %I1.1 | `ED LSL105` | LSL-105, nível baixo do reservatório (sentido a conferir) |
@@ -953,7 +995,7 @@ Previsto, a implementar no projeto TIA (o responsável do projeto escreve; nada 
 | TE-105a e TE-105b trocados | No programa do CLP, o canal 1 do conversor X0.4 (`TT105a`) é a temperatura do **reservatório** e o canal 2 (`TT105b`) a do **TQ-02**; no P&ID e no contrato, TE-105a = TQ-02 e TE-105b = reservatório. Qual é a ligação real e qual nome vale? | Projetista da bancada / responsável pelo CLP |
 | Escravos PROFIBUS PA | Na última verificação registrada, os Vivace (endereços 10 a 14) estavam com erro e os valores em 0; os inversores (3 e 4) comunicavam. Conferir o estado atual | Responsável do projeto, na bancada |
 | Sentido dos contatos | LSL-105, FSL-102 e falha dos inversores (`DB_IHM.Param`) ainda a conferir no campo | Responsável do projeto, na bancada |
-| Escalas IO-Link e da FV-105 | Confirmar modelo ifm e IODD de cada instrumento; valores brutos da FV-105 (`FV105_Raw_0`/`_100`); ordem dos bits da torre; o AL1306 ainda precisava receber o nome PROFINET | Responsável do projeto |
-| Nível do TQ-02 | Offset −270 e fator 0,046913 L herdados da máquina antiga | Responsável do projeto, na bancada |
+| Escalas IO-Link e da FV-105 | Confirmar modelo ifm e IODD de cada instrumento; valores brutos da FV-105 (`FV105_Raw_0`/`_100`); o AL1306 ainda precisava receber o nome PROFINET | Responsável do projeto |
+| Nível do TQ-02 | Escala do LIT-101 calibrada em campo em 09/12/2026 (offset −161.157, fator 0.0522424 L/unidade, reta pelos pontos de 5 % e 100 %, 100 % = 25,00 L com o nível parado; o ponto de 50 % lê ~51,5 %; ver `docs/instrumentos-notas.md`). A unidade do bruto do VPT10 não foi confirmada (provável Pa) | Responsável do projeto, na bancada |
 | Tempos da estimativa de ciclo | Medir na bancada (aquecer, resfriar, pressurizar, devolver) e ajustar `packages/dominio/src/ciclo.ts`; a potência do resistor TZ-104 não é conhecida (decisão 10 do ROTEIRO, aberta) | Projetista da bancada |
 | Números dos DBs PID | Os números (DB5, 6, 7, 10, 11) são do export de 03/12/2026; conferir depois da reorganização do programa | Responsável pelo programa do CLP |

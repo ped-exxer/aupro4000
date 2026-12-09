@@ -155,7 +155,9 @@ Regra:
 - Como chega ao CLP: discreto, entrada `%I0.5`; bit 1 da 40063.
 - Atuação: no simulador, acima de 90 % do TQ-02. O ROTEIRO (seção 2) limita o volume do pedido a cerca de 20 L por
   causa dele.
-- Intertravamento: no simulador, fecha a FV-102 (o desvio manual continua passando).
+- Intertravamento: no simulador, fecha a FV-102 (o desvio manual continua passando). Na bancada (FC6) corta a B1 e
+  fecha a FV-102; desde 09/12/2026 o CLP também corta pelo LIT-101 (25 L = 100 %, `DB_OP.Param.Nivel_Max_L`), sem
+  depender só desta chave (veja o LIT-101).
 - Loja/MES: não usa diretamente.
 
 ### LSL-101: nível baixo do TQ-02
@@ -172,7 +174,8 @@ Regra:
 - O que é: chave de pressão alta.
 - Onde fica: no topo do TQ-01.
 - O que faz: avisa que a pressão do TQ-01 passou do limite.
-- Como chega ao CLP: discreto, entrada `%I0.6`; bit 2 da 40063.
+- Como chega ao CLP: discreto, entrada `%I0.6`, direto (sem relé); bit 2 da 40063.
+- Contato: **NA**, 1 = pressão alta, 0 = normal (confirmado em campo em 09/12/2026). Fio rompido não gera alarme.
 - Atuação: 3,8 bar (P&ID v2). No simulador, rearma abaixo de 3,5 bar.
 - Intertravamento: no simulador, desliga a B1.
 - Loja/MES: não usa diretamente. É por causa dele que a pressão do pedido vai só até 3 bar (ROTEIRO, seção 2).
@@ -248,6 +251,33 @@ Os cinco estão na rede Profibus PA. O CLP lê o valor de cada um e o republica 
 - Malha: LIC-101.
 - Loja/MES: usa. O MES lê o nível ao vivo e o converte para litros (TQ-02 = 25 L). O CLP usa o LIT-101 para saber
   quando o volume do pedido (`SpVolume`) foi atingido e para gravar o `VolumeProduzido` (`docs/programa-clp.md`).
+- Escala no CLP (FC2 `FC_Entradas_Processo`): litros = `MAX(0, (bruto + Nivel_Offset) × Nivel_Fator_L)`, com
+  `DB_IHM.Param.Nivel_Offset` = **−161.157** e `Nivel_Fator_L` = **0.0522424** L por unidade do bruto (antes: −163.72 e
+  0.052272, regressão dos três pontos; antes −155.05 e 0.048075, com o 100 % preliminar; antes disso 0.0 e 0.046913). A unidade do bruto do VPT10 **não foi confirmada**
+  (provável Pa).
+- Calibração em campo em 09/12/2026, com 100 % = 25 L. O 100 % foi refeito às 15:41 com o nível parado, no ponto que o
+  usuário definiu como cheio (20 leituras: média 639,696, mín. 639,683, máx. 639,706, status 16#80, LSH-101 = 0).
+  Escala pela reta dos pontos de 5 % e 100 %, para o ponto de 100 % mostrar exatamente 25,00 L: Fator =
+  (25 − 1,25) L / (639,696 − 185,084) = 23,75 / 454,612 = 0.0522424 L/unidade; Offset = −(bruto do 0 %) =
+  −(639,696 − 25 / 0,0522424) = −161.157. O ponto de 50 % fica fora da reta (lê 51,5 %). A regressão dos três pontos
+  (Offset −163.72, Fator 0.052272, R² 0,99966) foi descartada porque mostrava o 100 % como 24,88 L.
+
+| Ponto | Bruto do VPT10 | Calculado | Observação |
+|---|---|---|---|
+| Vazio (LSL-101 = 0) | 0,0 | 0 L (limitado pelo `MAX`) | abaixo do ponto de 5 % |
+| 5 % | 185,084 | 1,25 L (5,0 %) | ponto da reta |
+| 50 % | 407,711 | 12,88 L (51,5 %) | média; mín. 407,699, máx. 407,727 (fora da reta) |
+| 100 % (novo) | 639,696 | 25,00 L (100,0 %) | ponto da reta; média de 20 leituras com o nível parado (639,683 a 639,706) |
+| 100 % (antigo, descartado) | 678,391 | 27,02 L (108,1 %) | leitura instável (655,6 a 692,2) |
+
+- Corte por nível (FC6, desde 09/12/2026): com o LIT-101 em status bom e o nível ≥ `DB_OP.Param.Nivel_Max_L`
+  (25,0 L = 100 %) o CLP corta a B1 e fecha a FV-102 (manual e malha), como o LSH-101; libera abaixo de
+  `Nivel_Max_L − Nivel_Histerese_L` (23,75 L = 95 %). Alarme em `DB_IHM.Alarmes_W2` bit 12
+  (`DB_OP.Alarme.Nivel_Max_TQ02`; código 7 no MES). Com o LIT-101 em status ruim só o LSH-101 corta.
+- Com a reta por 2 pontos o ponto marcado como 100 % dá 25,00 L (25,00003 L no cálculo), ou seja, o corte
+  (`>=` 25,0 L) atua exatamente ao chegar nesse nível: a B1 para ali, como pedido. Qualquer ruído pode fazer o nível
+  oscilar em torno de 25,0 L, mas a histerese (libera só abaixo de 23,75 L) evita liga/desliga.
+- O `DB_IHM` não é retentivo: a escala vale pelo valor inicial (mudar o valor inicial e carregar).
 
 ### FIT-102: vazão do envase
 
