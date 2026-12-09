@@ -3,7 +3,7 @@ TITLE = Comando SINAMICS G120 - telegrama padrão 1 (PROFIBUS DP)
 { S7_Optimized_Access := 'TRUE' }
 AUTHOR : Exxer
 FAMILY : AUPRO
-VERSION : 0.2
+VERSION : 0.4
 //Comanda um inversor SINAMICS G120 pelo PROFIBUS (telegrama padrão 1): liga/desliga, velocidade e reset de falha.
 //Usado pelo FC10 FC_Inversores para o FY102 (bomba B1) e o FY105 (ventilador M1).
 //Telegrama 1: STW1 (comando) e NSOLL (velocidade) vão para o inversor; ZSW1 (estado) e NIST (velocidade real) voltam.
@@ -16,6 +16,10 @@ VERSION : 0.2
 //estar pronto para ligar (ZSW1.6 "bloqueio de ligar" = 0 e ZSW1.0 "pronto para ligar" = 1). Só então manda 047F.
 //ON_Enviado = 1 desde o 047F. Se o inversor não ficar pronto em Espera_Pronto_ms, Nao_Ficou_Pronto = 1
 //(o FC6 usa os dois para começar a contar o "motor comandado sem girar").
+//Escala de rotação (2026-12-09): Vel_Max_Pct = rotação real (% de p2000) que corresponde a 100 % de SP_Pct e de Vel_Pct.
+//  NSOLL = SP_Pct x Vel_Max_Pct/100 x 16384/100   e   Vel_Pct = NIST x 100/16384 x 100/Vel_Max_Pct.
+//  Ex.: Vel_Max_Pct = 80 -> SP 100 % manda 80 % ao inversor, e 80 % real aparece como 100 %. Vel_Max_Pct = 100 -> 1:1.
+//  Fora da faixa (<= 0 ou > 100) o bloco usa 100 (sem escala).
    VAR_INPUT 
       Habilita : Bool;   // Comando de marcha (1 = ON, 0 = OFF1)
       Reset : Bool;   // Reconhecer falha (borda de subida)
@@ -24,6 +28,7 @@ VERSION : 0.2
       NIST : Int;   // Velocidade real normalizada (PZD2 de entrada), 16384 = 100 %
       Atraso_ON_ms : DInt := 300;   // Espera depois de a marcha (e a DI0) ligar antes de mandar o ON (ms)
       Espera_Pronto_ms : DInt := 2000;   // Marcha ligada há este tempo sem o ON ter saído = inversor não ficou pronto (ms)
+      Vel_Max_Pct : Real := 100.0;   // Rotação real (% de p2000) que vale 100 % em SP_Pct e Vel_Pct. 100 = sem escala (1:1)
    END_VAR
 
    VAR_OUTPUT 
@@ -33,7 +38,7 @@ VERSION : 0.2
       Operando : Bool;   // ZSW1.2 em operação
       Falha : Bool;   // ZSW1.3 falha ativa
       Alarme : Bool;   // ZSW1.7 alarme ativo
-      Vel_Pct : Real;   // Velocidade real em % de p2000
+      Vel_Pct : Real;   // Velocidade real na escala do operador: % de Vel_Max_Pct (= % de p2000 com Vel_Max_Pct = 100)
       Comunicacao_OK : Bool;   // ZSW1.9 controle pelo CLP solicitado (0 se o barramento cair: a imagem de entrada zera)
       ON_Enviado : Bool;   // 1 = o STW1 está em 047F (ON efetivo): a partir daqui o motor tem que girar
       Nao_Ficou_Pronto : Bool;   // 1 = marcha ligada há Espera_Pronto_ms e o inversor não ficou pronto para ligar
@@ -50,6 +55,7 @@ VERSION : 0.2
 
    VAR_TEMP 
       velocidadeBruta : Real;   // Velocidade real NIST convertida para Real (16384 = 100 %)
+      escalaPct : Real;   // Vel_Max_Pct conferido (fora de 0 < x <= 100 vale 100)
       bordaReset : Bool;   // 1 no ciclo em que Reset passou de 0 para 1
       refLimitadaPct : Real;   // Referência de velocidade limitada a -100..100 %
       bloqueioLigar : Bool;   // ZSW1.6: 1 = bloqueio de ligar (o inversor precisa ver um OFF1 antes do ON)
@@ -69,9 +75,18 @@ BEGIN
 	 #Alarme := #ZSW1.%X7;           // bit 7: alarme ativo
 	 #Comunicacao_OK := #ZSW1.%X9;   // bit 9: o inversor aceita comando do CLP
 	
-	 // Converte a velocidade real para %: 16384 = 100 %
+	 // Escala de rotação: Vel_Max_Pct % real do motor valem 100 % para o operador.
+	 // Valor fora da faixa (0 ou negativo daria divisão por zero ou sentido invertido; acima de 100 passaria da nominal): usa 100.
+	 IF #Vel_Max_Pct > 0.0 AND #Vel_Max_Pct <= 100.0 THEN
+	     #escalaPct := #Vel_Max_Pct;
+	 ELSE
+	     #escalaPct := 100.0;
+	 END_IF;
+	
+	 // Converte a velocidade real para %: 16384 = 100 % de p2000 ...
 	 #velocidadeBruta := INT_TO_REAL(#NIST);
-	 #Vel_Pct := #velocidadeBruta * 100.0 / 16384.0;
+	 // ... e passa para a escala do operador (ex.: 80 % real com escala 80 aparece como 100 %)
+	 #Vel_Pct := #velocidadeBruta * 100.0 / 16384.0 * 100.0 / #escalaPct;
 	
 	 // ===== 2. Reconhecimento de falha (pulso de 500 ms a cada borda de subida de Reset) =====
 	 // Detecta a borda de subida: Reset agora em 1 e no ciclo anterior em 0
@@ -132,9 +147,10 @@ BEGIN
 	     #refLimitadaPct := -100.0;
 	 END_IF;
 	
-	 // Converte % para o valor do telegrama (100 % = 16384); sem marcha a referência é 0
+	 // Aplica a escala (100 % do operador = Vel_Max_Pct % real) e converte para o telegrama (100 % de p2000 = 16384).
+	 // Ex.: escala 80 e referência 100 % -> 80 % -> NSOLL = 13107. Sem marcha a referência é 0
 	 IF #Habilita THEN
-	     #NSOLL := REAL_TO_INT(#refLimitadaPct * 16384.0 / 100.0);
+	     #NSOLL := REAL_TO_INT(#refLimitadaPct * #escalaPct / 100.0 * 16384.0 / 100.0);
 	 ELSE
 	     #NSOLL := 0;
 	 END_IF;

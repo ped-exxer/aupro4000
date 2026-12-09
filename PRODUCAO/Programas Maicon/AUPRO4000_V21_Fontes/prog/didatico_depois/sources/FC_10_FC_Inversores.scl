@@ -3,7 +3,7 @@ TITLE = Inversores G120 pelo PROFIBUS DP (telegrama 1)
 { S7_Optimized_Access := 'TRUE' }
 AUTHOR : Exxer
 FAMILY : AUPRO
-VERSION : 1.1
+VERSION : 1.3
 //Comanda os dois inversores G120 (FY102 bomba B1 e FY105 ventilador M1) pelo FB_Inversor_G120 e mostra o estado na IHM.
 //Marcha = comando do FC5 ("SD FY102" / "SD FY105") E segurança OK (%I1.4). Velocidade em % calculada no FC1.
 //Na emergência os inversores param por STO (fiação). O CLP tira a marcha (STW1 = 16#047E) e os comandos da IHM são
@@ -11,6 +11,8 @@ VERSION : 1.1
 //Reset_Falhas (IHM) reconhece as falhas dos dois inversores (pulso de 500 ms no bit 7 do STW1).
 //Partida (rodada 2): o FB só manda o ON (047F) DB_OP.Param.Atraso_ON_Inversor_ms depois da marcha (a DI0 liga junto,
 //pelo FC5) e com o inversor pronto para ligar; se não ficar pronto em Espera_Pronto_Inversor_ms, avisa (Nao_Ficou_Pronto).
+//Escala da B1 (2026-12-09): a bomba é forte demais; o FY102 gira no máximo DB_OP.Param.FY102_Vel_Max_Pct (80 %) da
+//nominal. Para a IHM, BluePlant, MES e PIDs a faixa continua 0-100 %: 100 % na tela = 80 % real. FY105 sem escala (100).
    VAR_TEMP 
       marchaFY102 : Bool;   // 1 = bomba B1 (FY102) deve girar
       marchaFY105 : Bool;   // 1 = ventilador M1 (FY105) deve girar
@@ -31,6 +33,7 @@ BEGIN
 	            NIST := "FY102_NIST",
 	            Atraso_ON_ms := "DB_OP".Param.Atraso_ON_Inversor_ms,
 	            Espera_Pronto_ms := "DB_OP".Param.Espera_Pronto_Inversor_ms,
+	            Vel_Max_Pct := "DB_OP".Param.FY102_Vel_Max_Pct,   // escala: 100 % do SP = 80 % real da B1
 	            STW1 => "FY102_STW1",
 	            NSOLL => "FY102_NSOLL");
 	
@@ -46,6 +49,7 @@ BEGIN
 	            NIST := "FY105_NIST",
 	            Atraso_ON_ms := "DB_OP".Param.Atraso_ON_Inversor_ms,
 	            Espera_Pronto_ms := "DB_OP".Param.Espera_Pronto_Inversor_ms,
+	            Vel_Max_Pct := 100.0,   // sem escala: 100 % do SP = 100 % real
 	            STW1 => "FY105_STW1",
 	            NSOLL => "FY105_NSOLL");
 	
@@ -60,7 +64,7 @@ BEGIN
 	 "DB_IHM".Status.FY102.Falha := "DB_FY102".Falha;
 	 "DB_IHM".Status.FY102.Alarme := "DB_FY102".Alarme;
 	 "DB_IHM".Status.FY102.Comunicacao_OK := "DB_FY102".Comunicacao_OK;
-	 "DB_IHM".Status.FY102.Vel_Pct := "DB_FY102".Vel_Pct;
+	 "DB_IHM".Status.FY102.Vel_Pct := "DB_FY102".Vel_Pct;   // já na escala do operador (80 % real = 100 %)
 	
 	 // FY105 - ventilador M1
 	 "DB_IHM".Status.FY105.Pronto := "DB_FY105".Pronto;

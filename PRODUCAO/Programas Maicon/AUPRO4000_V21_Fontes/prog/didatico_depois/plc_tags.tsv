@@ -5,7 +5,7 @@ Default tag table	ED CM LG VY01	Bool	%I0.2	en-US:S3 seletora abre a solenoide de
 Default tag table	ED CM LG ARREF FY105	Bool	%I0.3	en-US:S4 seletora liga o arrefecimento (ventilador M1 pelo FY105 + válvula FV105), modo manual
 Default tag table	ED LSL101	Bool	%I0.4	en-US:LSL101 TQ-02 (chave NA, direta): 1 = há água, 0 = sem água. Sequência da OP: fim da devolução e alarme 8 na etapa aguardar
 Default tag table	ED LSH101	Bool	%I0.5	en-US:LSH101 nível alto TQ-02 (chave NA via RA7, também abre a marcha do FY102 por fio). 1 = água no nível alto
-Default tag table	ED PSH103	Bool	%I0.6	en-US:PSH103 pressostato TQ-01. Contato NF: 1 = normal, 0 = pressão alta (ou fio rompido)
+Default tag table	ED PSH103	Bool	%I0.6	en-US:PSH103 pressostato TQ-01. NA: 1 = pressão alta
 Default tag table	ED TSH104	Bool	%I0.7	en-US:TSH104 termostato TQ-01 (via RA6, também abre KM1 por fio). 1 = temperatura alta
 Default tag table	ED LSL104	Bool	%I1.0	en-US:LSL104 TQ-01 (chave NA, direta): 1 = há água, 0 = sem nível (corta o aquecedor)
 Default tag table	ED LSL105	Bool	%I1.1	en-US:LSL105 reservatório TQ-00 (chave NA via RA8): 1 = há água, 0 = sem água (DB_IHM.Param.LSL105_ATIVO_EM_1 = FALSE). Painel: RA8 21-22 corta a B1 com água, trocar para 21-24
@@ -114,10 +114,10 @@ IO_LINK	IOL_TE105B_CH1	Word	%IW260	en-US:Conversor IO-Link 2x0..10 V (X0.4) cana
 IO_LINK	IOL_TE105A_CH2	Word	%IW262	en-US:Conversor IO-Link 2x0..10 V (X0.4) canal 2: TE-105a temperatura da água do TQ-02 (U2, R4; projeto elétrico folha 9). Conferir IODD e escala do conversor PT100
 IO_LINK	IOL_TT105_PD1	DWord	%ID264	en-US:Conversor IO-Link 2x0..10 V (X0.4): bytes 4-7 (estado/reserva; conferir IODD)
 IO_LINK	IOL_TT105_PQI	Byte	%IB268	en-US:Conversor 2x0..10 V (X0.4): PQI do mestre (bit 7 = PD válido)
-IO_LINK	IOL_TORRE_IN	DWord	%ID280	en-US:Torre luminosa 5 segmentos IO-Link (X0.5): entradas bytes 0-3 (se houver; conferir IODD)
+IO_LINK	IOL_TORRE_IN	DWord	%ID280	en-US:Torre ifm DV2520 (X0.5): sem dados de entrada (a DV2520 não tem entrada); não usar
 IO_LINK	IOL_TORRE_PQI	Byte	%IB288	en-US:Torre luminosa (X0.5): PQI do mestre (bit 7 = PD válido)
-IO_LINK	IOL_TORRE_OUT0	DWord	%QD280	en-US:Torre luminosa 5 segmentos IO-Link (X0.5): saídas bytes 0-3 (segmentos/cores conforme IODD)
-IO_LINK	IOL_TORRE_OUT1	DWord	%QD284	en-US:Torre luminosa 5 segmentos IO-Link (X0.5): saídas bytes 4-7 (conforme IODD)
+IO_LINK	IOL_TORRE_OUT0	DWord	%QD280	en-US:Torre ifm DV2520 (X0.5, modo RGB): saídas bytes 0-3 = buzzer (sem uso, 0), segmento 5, 4, 3. Byte = aparência*16 + cor (FC5)
+IO_LINK	IOL_TORRE_OUT1	DWord	%QD284	en-US:Torre ifm DV2520 (X0.5, modo RGB): saídas bytes 4-7 = segmento 2, 1; bytes 6 e 7 sem uso (FC5)
 IO_LINK	IOL_PTT106_PD0	DWord	%ID300	en-US:PTT106 pressão do ar de instrumento (IO-Link X0.6): bytes 0-3; escala conforme IODD
 IO_LINK	IOL_PTT106_PD1	DWord	%ID304	en-US:PTT106 pressão do ar (X0.6): bytes 4-7 (reserva; conferir IODD)
 IO_LINK	IOL_PTT106_PQI	Byte	%IB308	en-US:PTT106 (X0.6): PQI do mestre (bit 7 = PD válido)

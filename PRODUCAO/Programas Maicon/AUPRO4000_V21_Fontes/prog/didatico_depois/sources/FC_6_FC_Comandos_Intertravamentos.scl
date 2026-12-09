@@ -10,6 +10,10 @@ VERSION : 1.3
 //Regras:
 //  - Emergência (%I1.4 = 0): zera todos os comandos da IHM. Os inversores param por STO (fiação); o CLP tira a marcha.
 //  - Intertravamento da bomba (LSH101, LSL105, FSL102, PSH103) zera os comandos que ligam a bomba.
+//  - TQ-02 cheio por software (LIT-101 em status bom e NIVEL_LITROS >= DB_OP.Param.Nivel_Max_L, 25 L = 100 %; libera
+//    abaixo de Nivel_Max_L - Param.Nivel_Histerese_L, 23,75 L): faz o mesmo que o LSH-101 no programa (corta a B1, fecha a
+//    FV102 manual e a malha da válvula, pausa a OP por intertravamento). Com o LIT-101 em status ruim esse corte não atua
+//    (sem medida): fica só o LSH-101 (entrada %I0.5 e fio pelo RA7). Alarme em Alarmes_W2.12 (DB_OP.Alarme.Nivel_Max_TQ02).
 //    A FV102 em manual só é zerada pelo LSH-101 (TQ-02 cheio): com PSH-103/LSL-105/FSL-102 o operador pode abrir a
 //    FV102 em manual (alívio do TQ-01 para o TQ-02). A emergência zera tudo (linha geral).
 //  - Intertravamento do aquecedor (TSH104, falta de nível LSL104, PSH103) zera os comandos do aquecedor.
@@ -27,18 +31,21 @@ VERSION : 1.3
 //    os comandos manuais da IHM/BluePlant são zerados e as seletoras S1..S4 são ignoradas (pedem rearme).
 //    Os pedidos DB_OP.Req só valem em automático.
 //  - Chaves de nível (LSL101, LSH101, LSL104, LSL105, FSL102) são NA: sem água abertas (0), com água fechadas (1).
+//  - Pressostato PSH-103 (%I0.6) é NA (confirmado em campo em 2026-12-09): sem pressão aberto (0), pressão alta fechado (1).
 //Limitações conhecidas (registradas na revisão de 2026-12-05, não resolvidas aqui):
 //  - G120 p1080 (velocidade mínima): com p1080 > 0 a B1 gira mesmo com a malha pedindo 0 % e pode pressurizar
-//    o TQ-01 fechado no AQUECER. Conferir p1080 = 0 nos dois inversores (o PSH-103 protege por fio em 3,8 bar).
+//    o TQ-01 fechado no AQUECER. Conferir p1080 = 0 nos dois inversores. O PSH-103 (3,8 bar) vai direto a %I0.6, sem relé:
+//    não há corte por fio da B1 nem do aquecedor por pressão; a única proteção é este programa.
 //  - DB_IHM (e DB30/DB40) são acessíveis por PUT/GET sem senha: qualquer cliente S7 da rede escreve comandos (M9).
-//  - LSH-101 e TSH-104 são canais únicos NA/NF sem supervisão de fio: fio rompido do LSH-101 parece "sem nível alto"
-//    (a B1 pode transbordar o TQ-02). Não são funções de segurança; a segurança é a fiação (RA6/RA7) e o operador (M7).
+//  - LSH-101, PSH-103 e TSH-104 são canais únicos NA/NF sem supervisão de fio: fio rompido do LSH-101 parece "sem nível alto"
+//    (a B1 pode transbordar o TQ-02) e fio rompido do PSH-103 (NA) não gera alarme ("sem pressão alta"). Não são funções
+//    de segurança; a segurança é a fiação (RA6/RA7; o PSH-103 não tem relé nem corte por fio) e o operador (M7).
    VAR_TEMP 
       emergOK : Bool;   // 1 = relé de segurança RS1 OK
       lsl105Ativo : Bool;   // 1 = nível baixo no reservatório TQ-00
       fsl102Ativo : Bool;   // 1 = contraseco da bomba B1
       lsl104Ativo : Bool;   // 1 = nível baixo no TQ-01
-      psh103Ativo : Bool;   // 1 = pressão alta no TQ-01 (ou fio do PSH103 rompido)
+      psh103Ativo : Bool;   // 1 = pressão alta no TQ-01 (PSH-103 NA atuado)
       tempOK : Bool;   // 1 = status PA do VTT10 (TIT-104) bom
       tempMaxAtiva : Bool;   // 1 = aquecedor cortado pela temperatura máxima por software (com histerese)
       borda100ms : Bool;   // 1 = passaram 100 ms (borda de subida do Clock_10Hz)
@@ -64,6 +71,8 @@ VERSION : 1.3
       pidTemp : Bool;   // Malha de temperatura pedida (IHM ou sequência da OP)
       pidValvula : Bool;   // Malha de vazão pela válvula pedida (IHM ou sequência da OP)
       limiteAquecManual_ms : DInt;   // Tempo máximo do aquecedor em manual agora (ms)
+      nivelOK : Bool;   // 1 = status PA do VPT10 do nível (LIT-101) bom
+      nivelMaxAtivo : Bool;   // 1 = TQ-02 cheio pelo LIT-101 (corte por software, com histerese)
    END_VAR
 
 
@@ -72,7 +81,7 @@ BEGIN
 	  // ===== 1. Leitura das chaves de segurança e de processo =====
 	  #emergOK := "ED EMERGENCIA";       // %I1.4: 1 = segurança OK
 	  #lsl104Ativo := NOT "ED LSL104";   // %I1.0: chave NA, fecha com água: 0 = TQ-01 sem nível
-	  #psh103Ativo := NOT "ED PSH103";   // %I0.6: contato NF: 1 = normal, 0 = pressão alta (ou fio rompido)
+	  #psh103Ativo := "ED PSH103";       // %I0.6: contato NA: 1 = pressão alta; fio rompido não gera alarme (confirmado em campo 2026-12-09)
 	  #modoAuto := "DB_IHM".Cmd.Modo_Automatico;
 	  #tempOK := "ST_VTT10".%X7;         // status PA do TIT-104 bom (bit 7)
 	  // Temperatura máxima do aquecedor por software, com histerese (só com o TIT-104 bom; o TSH-104 corta por fio em 70 °C):
@@ -85,6 +94,17 @@ BEGIN
 	      "DB_OP".Interno.Temp_Max_Ativa := FALSE;
 	  END_IF;
 	  #tempMaxAtiva := "DB_OP".Interno.Temp_Max_Ativa;
+	  // TQ-02 cheio por software, com histerese (só com o LIT-101 bom; o LSH-101 continua cortando pela entrada e por fio):
+	  // corta com NIVEL_LITROS >= Nivel_Max_L (25 L = 100 %) e só libera abaixo de Nivel_Max_L - Nivel_Histerese_L (23,75 L)
+	  #nivelOK := "ST_VPT10_NIVEL".%X7;   // status PA do LIT-101 bom (bit 7)
+	  IF NOT #nivelOK THEN
+	      "DB_OP".Interno.Nivel_Max_Ativa := FALSE;   // sem medida o corte por software não atua: fica só o LSH-101
+	  ELSIF "NIVEL_LITROS" >= "DB_OP".Param.Nivel_Max_L THEN
+	      "DB_OP".Interno.Nivel_Max_Ativa := TRUE;
+	  ELSIF "NIVEL_LITROS" < "DB_OP".Param.Nivel_Max_L - "DB_OP".Param.Nivel_Histerese_L THEN
+	      "DB_OP".Interno.Nivel_Max_Ativa := FALSE;
+	  END_IF;
+	  #nivelMaxAtivo := "DB_OP".Interno.Nivel_Max_Ativa;
 	  // Borda de 100 ms para os tempos deste bloco
 	  #borda100ms := "Clock_10Hz" AND NOT "DB_OP".Interno.Clock_10Hz_Anterior_FC6;
 	  "DB_OP".Interno.Clock_10Hz_Anterior_FC6 := "Clock_10Hz";
@@ -161,6 +181,8 @@ BEGIN
 	      #permBomba := FALSE;     // emergência acionada
 	  ELSIF "ED LSH101" THEN
 	      #permBomba := FALSE;     // nível alto no TQ-02 (chave NA: 1 = água no nível alto)
+	  ELSIF #nivelMaxAtivo THEN
+	      #permBomba := FALSE;     // TQ-02 cheio pelo LIT-101 (Nivel_Max_L, só com o instrumento bom)
 	  ELSIF #lsl105Ativo THEN
 	      #permBomba := FALSE;     // nível baixo no reservatório TQ-00
 	  ELSIF #fsl102Ativo THEN
@@ -206,9 +228,10 @@ BEGIN
 	      "DB_IHM".Cmd.PID_Vazao := FALSE;
 	      "DB_IHM".Cmd.PID_Valvula := FALSE;
 	  END_IF;
-	  // TQ-02 cheio (LSH-101): fecha a FV102 em manual (C1: a FV102 enche o TQ-02 pela pressão do TQ-01).
-	  // Só o LSH-101: com PSH-103, LSL-105 ou FSL-102 a FV102 manual continua (alívio do TQ-01 para o TQ-02, N1).
-	  IF "ED LSH101" THEN
+	  // TQ-02 cheio (LSH-101 ou LIT-101 >= Nivel_Max_L): fecha a FV102 em manual (C1: a FV102 enche o TQ-02 pela pressão do
+	  // TQ-01, mesmo com a B1 parada). Só o TQ-02 cheio: com PSH-103, LSL-105 ou FSL-102 a FV102 manual continua (alívio do
+	  // TQ-01 para o TQ-02, N1).
+	  IF "ED LSH101" OR #nivelMaxAtivo THEN
 	      "DB_IHM".Cmd.Valvula_FV102_Man := FALSE;
 	  END_IF;
 	  // Aquecedor bloqueado ou acima da temperatura máxima: desliga os comandos manuais do aquecedor
@@ -294,8 +317,8 @@ BEGIN
 	  "Sup_Hab_Aquecedor" := #pedidoAquecedor AND #permAquec AND NOT #tempMaxAtiva;
 	  "Sup_Hab_Solenoide" := #pedidoDreno AND #emergOK;
 	  "Sup_Hab_Ventilador" := #pedidoArrefecimento AND #emergOK AND NOT #falhaFY105;
-	  // Válvula FV102 em manual só pela IHM, e nunca com o TQ-02 no nível alto (C1: a FV102 enche o TQ-02 por pressão)
-	  "Sup_Hab_Valvula" := "DB_IHM".Cmd.Valvula_FV102_Man AND #emergOK AND NOT "ED LSH101";
+	  // Válvula FV102 em manual só pela IHM, e nunca com o TQ-02 cheio (LSH-101 ou LIT-101; C1: a FV102 enche o TQ-02 por pressão)
+	  "Sup_Hab_Valvula" := "DB_IHM".Cmd.Valvula_FV102_Man AND #emergOK AND NOT "ED LSH101" AND NOT #nivelMaxAtivo;
 	
 	  // 6.1 Tempo máximo do aquecedor em MANUAL (C2): com o TIT-104 ruim nada mede a temperatura, então o aquecedor
 	  // desliga depois de Param.Tempo_Max_Aquec_Manual_s; com o TIT-104 bom, depois de Param.Tempo_Max_Aquec_Manual_OK_s.
@@ -352,8 +375,9 @@ BEGIN
 	  "Hab_PID_Nivel" := #pidNivel AND #permBomba AND NOT #falhaFY102 AND "DB_IHM".Status.Inst_OK_Nivel AND NOT #conflito;
 	  "Hab_PID_Pressao" := #pidPressao AND #permBomba AND NOT #falhaFY102 AND "DB_IHM".Status.Inst_OK_Pressao AND NOT #conflito;
 	  "Hab_PID_Vazao" := #pidVazao AND #permBomba AND NOT #falhaFY102 AND "DB_IHM".Status.Inst_OK_Vazao AND NOT #conflito;
-	  // Malha da válvula usa o medidor de vazão como instrumento; nunca com o TQ-02 no nível alto (LSH-101, explícito)
-	  "Hab_PID_Valvula" := #pidValvula AND #permBomba AND NOT #falhaFY102 AND NOT "ED LSH101" AND "DB_IHM".Status.Inst_OK_Vazao;
+	  // Malha da válvula usa o medidor de vazão como instrumento; nunca com o TQ-02 cheio (LSH-101 ou LIT-101, explícito)
+	  "Hab_PID_Valvula" := #pidValvula AND #permBomba AND NOT #falhaFY102 AND NOT "ED LSH101" AND NOT #nivelMaxAtivo
+	                       AND "DB_IHM".Status.Inst_OK_Vazao;
 	  // Temperatura máxima: a malha sai (Reset, saída 0). Em automático o pedido da OP continua e a malha volta sozinha
 	  // abaixo da histerese, sem pausar a OP (N4)
 	  "Hab_PID_Temp" := #pidTemp AND #permAquec AND #tempOK AND NOT #tempMaxAtiva;
@@ -404,6 +428,8 @@ BEGIN
 	                                     OR "DB_IHM".Status.Rearme_S4_Arrefecimento;
 	  // Aquecedor cortado pela temperatura máxima por software (com histerese)
 	  "DB_IHM".Alarme.Temp_Max_Aquecedor := #tempMaxAtiva;
+	  // TQ-02 cheio pelo LIT-101 (DB_IHM não tem bit livre na struct Alarme: fica no DB_OP, e em Alarmes_W2.12)
+	  "DB_OP".Alarme.Nivel_Max_TQ02 := #nivelMaxAtivo;
 	
 	  // ===== 9. Palavras de alarme para a IHM Basic =====
 	  // As mesmas informações em palavras (bit n = alarme n), para os alarmes discretos da IHM.
@@ -427,7 +453,7 @@ BEGIN
 	  #palavraAlarmes.%X15 := "DB_IHM".Alarme.Inst_Valvula_Ruim;
 	  "DB_IHM".Alarmes_W1 := #palavraAlarmes;
 	
-	  // Palavra 2: alarmes 16 a 27 (bits 2..5, 10 e 11 vêm da sequência da OP, DB_OP.Alarme, calculados pelo FB3)
+	  // Palavra 2: alarmes 16 a 28 (bits 2..5, 10 e 11 vêm da sequência da OP, DB_OP.Alarme, calculados pelo FB3)
 	  #palavraAlarmes := 16#0000;
 	  #palavraAlarmes.%X0 := "DB_IHM".Alarme.Conflito_PID_Bomba;
 	  #palavraAlarmes.%X1 := "DB_IHM".Alarme.Rearme_Seletora;
@@ -441,6 +467,7 @@ BEGIN
 	  #palavraAlarmes.%X9 := "DB_IHM".Alarme.Temp_Max_Aquecedor;  // TIT-104 acima da temperatura máxima: aquecedor cortado
 	  #palavraAlarmes.%X10 := "DB_OP".Alarme.Plaus_Aquecimento;   // aquecer: potência alta e a temperatura não sobe
 	  #palavraAlarmes.%X11 := "DB_OP".Alarme.Tempo_Max_OP;        // a OP passou do tempo máximo
+	  #palavraAlarmes.%X12 := "DB_OP".Alarme.Nivel_Max_TQ02;      // TQ-02 cheio pelo LIT-101: B1 cortada e FV102 fechada (FC6)
 	  "DB_IHM".Alarmes_W2 := #palavraAlarmes;
 	
 	  // ===== 10. Setpoints das malhas =====
@@ -465,6 +492,11 @@ BEGIN
 	  // Temperatura: nunca acima do máximo da receita (65 °C), nem pela IHM; abaixo do corte do aquecedor (68/66 °C)
 	  IF "SP_Temp" > "DB_OP".Param.Faixa_Temp_Max THEN
 	      "SP_Temp" := "DB_OP".Param.Faixa_Temp_Max;
+	  END_IF;
+	  // Nível: nunca acima do ponto em que o corte por software libera (Nivel_Max_L - Nivel_Histerese_L = 23,75 L),
+	  // senão a malha de nível encheria o TQ-02 até o corte e a B1 ficaria bloqueada
+	  IF "SP_Nivel" > "DB_OP".Param.Nivel_Max_L - "DB_OP".Param.Nivel_Histerese_L THEN
+	      "SP_Nivel" := "DB_OP".Param.Nivel_Max_L - "DB_OP".Param.Nivel_Histerese_L;
 	  END_IF;
 	
 	

@@ -2,7 +2,7 @@
 <Document>
   <Engineering version="V21" />
   <DocumentInfo>
-    <Created>2026-12-05T16:41:32.1152517Z</Created>
+    <Created>2026-12-09T18:58:20.3142342Z</Created>
     <ExportSetting>WithDefaults</ExportSetting>
     <InstalledProducts>
       <Product>
@@ -381,7 +381,7 @@
               <MultilingualTextItem ID="30" CompositionName="Items">
                 <AttributeList>
                   <Culture>en-US</Culture>
-                  <Text>Torre luminosa 5 segmentos IO-Link (X0.5): entradas bytes 0-3 (se houver; conferir IODD)</Text>
+                  <Text>Torre ifm DV2520 (X0.5): sem dados de entrada (a DV2520 não tem entrada); não usar</Text>
                 </AttributeList>
               </MultilingualTextItem>
             </ObjectList>
@@ -425,7 +425,7 @@
               <MultilingualTextItem ID="36" CompositionName="Items">
                 <AttributeList>
                   <Culture>en-US</Culture>
-                  <Text>Torre luminosa 5 segmentos IO-Link (X0.5): saídas bytes 0-3 (segmentos/cores conforme IODD)</Text>
+                  <Text>Torre ifm DV2520 (X0.5, modo RGB): saídas bytes 0-3 = buzzer (sem uso, 0), segmento 5, 4, 3. Byte = aparência*16 + cor (FC5)</Text>
                 </AttributeList>
               </MultilingualTextItem>
             </ObjectList>
@@ -447,7 +447,7 @@
               <MultilingualTextItem ID="39" CompositionName="Items">
                 <AttributeList>
                   <Culture>en-US</Culture>
-                  <Text>Torre luminosa 5 segmentos IO-Link (X0.5): saídas bytes 4-7 (conforme IODD)</Text>
+                  <Text>Torre ifm DV2520 (X0.5, modo RGB): saídas bytes 4-7 = segmento 2, 1; bytes 6 e 7 sem uso (FC5)</Text>
                 </AttributeList>
               </MultilingualTextItem>
             </ObjectList>

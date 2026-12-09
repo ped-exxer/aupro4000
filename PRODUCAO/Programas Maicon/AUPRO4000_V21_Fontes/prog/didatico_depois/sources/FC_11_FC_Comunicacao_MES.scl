@@ -96,8 +96,8 @@ BEGIN
 	       #alarme := 5;    // FSL-102 bomba B1 sem água (contraseco)
 	   ELSIF "DB_IHM".Alarme.LSL105_Nivel_Baixo_TQ00 THEN
 	       #alarme := 6;    // LSL do reservatório (no programa: LSL105 / TQ-00)
-	   ELSIF "DB_IHM".Alarme.LSH101_Nivel_Alto_TQ02 THEN
-	       #alarme := 7;    // LSH-101 TQ-02 cheio
+	   ELSIF "DB_IHM".Alarme.LSH101_Nivel_Alto_TQ02 OR "DB_OP".Alarme.Nivel_Max_TQ02 THEN
+	       #alarme := 7;    // LSH-101 TQ-02 cheio (ou LIT-101 >= DB_OP.Param.Nivel_Max_L, corte por software do FC6)
 	   ELSIF "DB_OP".Alarme.LSL101_Sem_Produto THEN
 	       #alarme := 8;    // LSL-101 TQ-02 sem nível na etapa aguardar (FB3, D7)
 	   // 9 PTT-106 (falta de ar de instrumento): reservado, sem leitura (D6).

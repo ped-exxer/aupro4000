@@ -87,10 +87,12 @@ BEGIN
 	  #palavra.%X3 := "Hab_PID_Temp";          // TIC-104 em automático
 	  #palavra.%X4 := "Hab_PID_Valvula";       // FIC-102 em automático (FV-102 pela vazão)
 	  #palavra.%X5 := FALSE;                   // arrefecimento em automático: não existe neste programa
-	  // Coluna luminosa: mesmos segmentos que o FC5 manda à torre IO-Link (bit 0 vermelho, 1 amarelo, 2 verde)
-	  #palavra.%X8 := "IOL_TORRE_OUT0".%X2;    // verde
-	  #palavra.%X9 := "IOL_TORRE_OUT0".%X1;    // amarela
-	  #palavra.%X10 := "IOL_TORRE_OUT0".%X0;   // vermelha
+	  // Coluna luminosa: recalculada da cor que o FC5 manda à torre IO-Link DV2520. Os 5 segmentos têm a mesma cor;
+	  // lê o segmento 3 = byte 3 = %QB283 = "IOL_TORRE_OUT0".%B0 (código: 2 verde, 6 âmbar, 4 vermelho, 7 branco).
+	  // O âmbar pisca porque o FC5 alterna âmbar/apagado com o Clock_1Hz. Branco (pronta) não existe na coluna: tudo apagado.
+	  #palavra.%X8 := ("IOL_TORRE_OUT0".%B0 = 16#02);    // verde: alguma carga ligada
+	  #palavra.%X9 := ("IOL_TORRE_OUT0".%B0 = 16#06);    // amarela: alarme de processo (piscando)
+	  #palavra.%X10 := ("IOL_TORRE_OUT0".%B0 = 16#04);   // vermelha: falha grave
 	  #palavra.%X11 := FALSE;                  // sirene: não existe na bancada
 	  "MB_Simulador".Extras := #palavra;
 	

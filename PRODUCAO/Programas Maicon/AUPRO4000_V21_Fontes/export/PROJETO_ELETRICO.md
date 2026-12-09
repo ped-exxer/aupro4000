@@ -101,6 +101,14 @@ tipo de sinal de nenhuma das duas.
   está acima da potência anotada do inversor (0,75 kW): conferir a potência do PM240-2 instalado. Parametrização do
   G120 em `Comissionamento_G120_BOP2.txt` (rev7); resumo em duas colunas (FY102/FY105) em
   `Procedimento_G120_BOP2.txt`.
+- **Rotação limitada a 80 % da nominal no programa (2026-12-09; antes 60 %).** A motobomba é forte demais para a
+  bancada; o inversor continua com p2000 = 3475 rpm, mas o CLP manda no máximo 80 % (≈ 2780 rpm; NSOLL 13107 de
+  16384). É uma escala: na IHM, BluePlant, MES e PIDs a faixa continua 0–100 % e **100 % na tela = 80 % real** (a
+  velocidade real de 80 % aparece como 100 %; 50 % na tela = 40 % real ≈ 1390 rpm). Valor em
+  `DB_OP.Param.FY102_Vel_Max_Pct` (80.0), passado pelo FC10 à entrada `Vel_Max_Pct` do FB1; para mudar, trocar o
+  valor inicial e carregar o DB_OP (100.0 = sem limite; o DB_OP não é retentivo, o valor inicial vale a partir da
+  próxima partida da CPU ou de uma reinicialização do DB). O FY105 não tem escala. Conferência: 100 % na IHM →
+  r0021 do FY102 ≈ 2780 rpm.
 - **Ponte borne 69 → borne 28 obrigatória** (DI COM, comum das DI0–DI3, ao GND da CU240E-2). Não está no 208450 REV3;
   foi feita em campo em 2026-12-04 e é **definitiva**. Sem ela a DI0 não lê os 24 V e a permissão OFF2 fica em 0
   (ZSW1 = 16#EB60, OFF2 ativo e bloqueio de ligar, mesmo com STW1 = 16#047F e RA0 fechado).
@@ -151,6 +159,9 @@ tipo de sinal de nenhuma das duas.
   TIT-104 "TRANS TEMP TANQ AQUECIMENTO / RESERVATÓRIO" (dois PT100, R1 e R2), FV-102 (posicionador; o rótulo da folha
   9 diz "TRANM TEMP TANQ AQUECIMENTO", erro de texto). Os docs do repositório (`instrumentos.md`) dizem LIT-101 =
   VPT10; o hardware configurado usa `VPT11_NIVEL` — continua pendente, o PDF não resolve.
+- Escala (fora do PDF): calibrada em campo em 09/12/2026, 100 % = 25 L; no CLP `DB_IHM.Param.Nivel_Offset` = −161.157
+  e `Nivel_Fator_L` = 0.0522424 L/unidade (reta pelos pontos de 5 % e 100 %; unidade do bruto não confirmada, provável Pa; detalhes em
+  `docs/instrumentos-notas.md`).
 
 ### 2.5 E/S completa
 

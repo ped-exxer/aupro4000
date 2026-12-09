@@ -1,5 +1,9 @@
 # Sentido dos contatos (NA/NF) das entradas digitais — AUPRO4000
 
+> **Correção de 09/12/2026 — PSH103 é NA.** O usuário confirmou em campo que o pressostato PSH-103 (%I0.6) fica em
+> **1 com pressão alta** e em 0 sem pressão: contato **NA**. A conclusão de 05/12 ("PSH103 é NF", seções 3, 5.1 e 8)
+> **estava errada** e bloqueava a bomba B1 e o aquecedor com o TQ-01 sem pressão. O programa foi corrigido (seção 5.1).
+
 Data: 05/12/2026. Leitura feita só por GET (nodes7) no CLP 10.0.100.20, rack 0, slot 1. Nada foi escrito no CLP
 nem no projeto TIA. Script de leitura: `ler-entradas.mjs` / `ler-proc.mjs` (scratchpad da sessão).
 
@@ -47,7 +51,7 @@ Níveis dos tanques: **não conhecidos** (instrumentos sem leitura) — o usuár
 | %I0.0–%I0.3 | ED CM LG * | Seletoras S1–S4 | NA 13-14 | 1 = ligar | 0 | 0 (seletoras desligadas) | Coerente |
 | %I0.4 | ED LSL101 | Nível baixo TQ-02 | NA, direto | 1 = (só repassa ao BluePlant / MB) | 0 | depende do nível do TQ-02 | Indeterminado (sem uso em intertravamento) |
 | %I0.5 | ED LSH101 | Nível alto TQ-02 | NA, via RA7 | 1 = nível alto | 0 | 0 se TQ-02 não está cheio | Coerente (confirmar que TQ-02 não está cheio) |
-| %I0.6 | ED PSH103 | Pressostato TQ-01 (3,8 bar) | "Pressostato" (sem NA/NF), direto | 1 = pressão alta | **1** | 0 (sem pressão) | **Invertido**: o contato está fechado em repouso, é NF (ou ligado no NF de um reversível) |
+| %I0.6 | ED PSH103 | Pressostato TQ-01 (3,8 bar) | "Pressostato" (sem NA/NF), direto | 1 = pressão alta | **1** | 0 (sem pressão) | ~~Invertido (NF)~~ **Errado: o PSH103 é NA** (confirmado em campo em 09/12/2026: 1 = pressão alta). A leitura de 05/12 não foi confirmada com o tanque comprovadamente sem pressão |
 | %I0.7 | ED TSH104 | Termostato TQ-01 (40–70 °C) | NA, via RA6 | 1 = temperatura alta | **1** | 0 (ambiente < 40 °C) | **Provavelmente invertido** (contato fechado em temperatura normal). Atenção: RA6 energizado também **abre KM1 por fio** |
 | %I1.0 | ED LSL104 | Nível baixo TQ-01 | NA, direto | 0 = sem nível (`NOT`) | 0 | depende do nível do TQ-01 | Indeterminado: se o TQ-01 tem água cobrindo a chave, está invertido |
 | %I1.1 | ED LSL105 | Nível baixo reservatório | NA, via RA8 | 1 = nível baixo (Param = TRUE) | **1** | 0 se o reservatório tem água | Indeterminado; se o reservatório tem água, **invertido no programa e no fio** (RA8 abre a marcha da B1) |
@@ -72,13 +76,31 @@ Níveis dos tanques: **não conhecidos** (instrumentos sem leitura) — o usuár
   download, subtensão no barramento CC por queda de alimentação, STO/emergência durante comissionamento). Falha do
   G120 fica memorizada até ser reconhecida. Ação: ler o código no BOP-2 e reconhecer (ver testes).
 
-## 5. Correções propostas (5.1 PSH103 aplicada; 5.3 LSL105/FSL102 aplicada no programa na 2ª parte de 2026-12-05, painel pendente: seção 7; 5.2 TSH104 e 5.4 LSL104 sem mudança)
+## 5. Correções propostas (5.1 PSH103: inversão para NF aplicada em 05/12 e desfeita em 09/12, o PSH103 é NA; 5.3 LSL105/FSL102 aplicada no programa na 2ª parte de 2026-12-05, painel pendente: seção 7; 5.2 TSH104 e 5.4 LSL104 sem mudança)
 
 Ponto único de leitura: **FC6 FC_Comandos_Intertravamentos, seção 1 "Leitura das chaves"** (é onde já ficam
 emergência, LSL104, LSL105 e FSL102). O FC13 (mapa do simulador) e o FC11 (MES) usam os bits `DB_IHM.Alarme.*`, então
 herdam a correção sem outra mudança.
 
-### 5.1 PSH103 — só programa (sinal direto, sem fio de intertravamento) — **APLICADA em 2026-12-05**
+### 5.1 PSH103 — só programa (sinal direto, sem fio de intertravamento) — **CORRIGIDA em 2026-12-09: o PSH103 é NA**
+
+> **2026-12-09 — correção (vale esta):** o usuário confirmou em campo que %I0.6 = **1 com pressão alta** (contato
+> **NA**). A inversão para NF feita em 05/12 (abaixo) estava **errada**: com o TQ-01 sem pressão (%I0.6 = 0) o FC6
+> ligava o alarme PSH103 e zerava `Permissao_Bomba` e `Permissao_Aquecedor`.
+> Aplicado no projeto TIA via Openness; **ainda NÃO carregado no CLP** (vai junto com a alteração pendente do LIT-101).
+> Backup antes: `AUPRO4000_V21_Backups\AUPRO4000_V21_backup_20261209_1435_antes-psh103-NA.zap21`.
+> FC6 seção 1: `#psh103Ativo := "ED PSH103";` (sem `NOT`), comentário "contato NA: 1 = pressão alta; fio rompido
+> não gera alarme". `psh103Ativo` continua sendo usado na permissão da bomba, na do aquecedor e no alarme
+> `PSH103_Pressao_Alta_TQ01` (FC11/MES código 2, FC13 40063 bit 2 e palavra de alarmes da IHM herdam). Comentário da tag
+> `ED PSH103`: "PSH103 pressostato TQ-01. NA: 1 = pressão alta". Cabeçalho do FC6: retirada a afirmação "o PSH-103
+> protege por fio em 3,8 bar" — pelo projeto elétrico (208450 REV3) o PSH103 vai direto a %I0.6, sem relé: **a única
+> proteção por pressão é o programa**, e com contato NA **fio rompido não gera alarme** (sem segurança positiva).
+> Não há `Param` de sentido para o PSH103 em `DB_IHM` (só LSL105/FSL102/falha dos inversores): a leitura é direta no FC6.
+> Compilação PLC_1 SW e HW+SW: 0 erros, 0 avisos. Fonte atualizada em `prog\didatico_depois\sources\FC_6_FC_Comandos_Intertravamentos.scl`.
+> Depois do download, com o TQ-01 sem pressão: %I0.6 = 0, DB MES `Alarme` ≠ 2, bit 4 de `DB_IHM.Alarmes_W1` = 0 e
+> `Permissao_Bomba` = 1 (se os outros intertravamentos permitirem).
+
+Histórico (05/12, **errado**, substituído pela correção acima):
 
 > **Aplicada no projeto TIA em 2026-12-05 (10:45), via Openness; ainda NÃO carregada no CLP.**
 > Backup antes: `AUPRO4000_V21_Backups\AUPRO4000_V21_backup_20261205_1045_antes-psh103-nf.zap21`.
@@ -94,7 +116,7 @@ herdam a correção sem outra mudança.
 >
 > Nota: a variável é `psh103Ativo` (1 = alarme), coerente com `lsl104Ativo`; a `tsh104Ativo` (5.2) não foi criada.
 
-Novas variáveis em VAR_TEMP do FC6: `psh103Ativo : Bool; // 1 = pressão alta no TQ-01` e
+Proposta original de 05/12 (**não vale mais** para o PSH103; o código atual é `#psh103Ativo := "ED PSH103";`). Novas variáveis em VAR_TEMP do FC6: `psh103Ativo : Bool; // 1 = pressão alta no TQ-01` e
 `tsh104Ativo : Bool; // 1 = temperatura alta no TQ-01`.
 
 ```scl
@@ -150,7 +172,7 @@ criar um aviso se discordarem por mais de 2 s (indica fio/p0730 errado).
 
 Observar as entradas numa tabela de observação (%IB0, %IB1) ou nos LEDs da CPU e dos relés RA6–RA9.
 
-1. **PSH103 (%I0.6)**: com o TQ-01 aberto para a atmosfera (manômetro em 0), confirmar %I0.6 = 1. Com multímetro,
+1. **PSH103 (%I0.6)** — *feito em 09/12/2026: contato NA, 1 = pressão alta (o roteiro abaixo partia da hipótese NF, errada)*: com o TQ-01 aberto para a atmosfera (manômetro em 0), confirmar %I0.6 = 1. Com multímetro,
    ver em que bornes do pressostato estão os fios (C-NF ou C-NA) e se o contato está fechado. Soltar um dos fios em
    X2:5/X2:6: %I0.6 deve ir para 0 (é o que o programa corrigido vai ler como "pressão alta"). Se for possível,
    pressurizar acima de 3,8 bar e ver %I0.6 ir de 1 para 0.
@@ -217,8 +239,12 @@ FY102). Com chaves NA, o relé **energiza com água**, o NF abre e **a B1 fica s
 - **Motor comandado sem girar** (FC6 §1.2): com %Q0.0 ligado, o FY102 comunicando e sem falha, ZSW1.2 = 0 por 3 s
   vira a falha `FY102_Sem_Girar` (W2.6, código MES 10), travada até o Reset_Falhas. Enquanto o RA8/RA9 cortar a B1
   pelo NF 21-22 com água (seção 7), **a B1 não gira e esta falha aparece** — é o sintoma esperado até a troca para 21-24.
-- **PSH103** (NF) agora bloqueia também o aquecedor (pressão alta no TQ-01).
+- **PSH103** agora bloqueia também o aquecedor (pressão alta no TQ-01). ~~(NF)~~ Correção de 09/12: o PSH103 é **NA**
+  (1 = pressão alta), seção 5.1.
 - **LSH101** bloqueia também a FV-102 em manual (ela enche o TQ-02 por pressão).
+- **TQ-02 cheio pelo LIT-101** (09/12): além do LSH101, o FC6 corta a B1 e fecha a FV-102 com o LIT-101 em status bom
+  e o nível ≥ 25,0 L (`DB_OP.Param.Nivel_Max_L`, 100 %), liberando abaixo de 23,75 L. Cobre também o LSH101 com fio
+  rompido, desde que o LIT-101 esteja bom; com o LIT-101 ruim fica só o LSH101.
 - **Canais únicos, sem supervisão de fio (M7, registrado, não resolvido):** LSH101 (NA) com fio rompido parece "TQ-02
   sem nível alto" e TSH104 com fio rompido depende do sentido confirmado na seção 5.2. Não são funções de segurança;
   a proteção é a fiação (RA6/RA7) e o operador.

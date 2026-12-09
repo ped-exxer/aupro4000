@@ -3,7 +3,7 @@ TITLE = Interface da sequência da OP (produção com o MES)
 { S7_Optimized_Access := 'TRUE' }
 AUTHOR : Exxer
 FAMILY : AUPRO
-VERSION : 1.2
+VERSION : 1.4
 NON_RETAIN
 //Ponto de troca entre os blocos da produção:
 //  FC11 FC_Comunicacao_MES : pega o pedido do DB MES (Pedido), publica o fim da OP (Fim) e o estado no MES.
@@ -18,6 +18,8 @@ NON_RETAIN
 //tempo máximo da OP, leitura do volume final, leitura do fim pelo MES; Interno com a memória do FC6 e do FC11.
 //2026-12-05 (rodada 2): partida do G120 sem corrida com a DI0 (Atraso_ON_Inversor_ms, Espera_Pronto_Inversor_ms) e
 //histerese do limite de temperatura do aquecedor (Temp_Max_Histerese_C, Interno.Temp_Max_Ativa).
+//2026-12-09: FY102_Vel_Max_Pct, escala de rotação da bomba B1 (100 % na tela = 60 % da nominal); depois 80 % (~2780 rpm).
+//2026-12-09: TQ-02 cheio por software (LIT-101): Param.Nivel_Max_L / Nivel_Histerese_L, Interno.Nivel_Max_Ativa e Alarme.Nivel_Max_TQ02 (FC6).
    VAR 
       Cmd : Struct   // Comandos que só o BluePlant envia (a IHM usa DB_IHM.Cmd)
          Confirma_Devolver : Bool;   // PULSO: confirma o esvaziamento do TQ-02 (só com Param.Devolver_Com_Confirmacao). O FB3 volta a 0
@@ -75,6 +77,7 @@ NON_RETAIN
          LSL101_Sem_Produto : Bool;   // W2.5 Etapa aguardar com o TQ-02 sem água no LSL-101 (código MES 8)
          Plaus_Aquecimento : Bool;   // W2.10 AQUECER: potência alta e a temperatura não subiu (TIT-104 ou aquecedor com defeito): pausa motivo 3 (código MES 12)
          Tempo_Max_OP : Bool;   // W2.11 A OP passou de Param.Tempo_Max_OP_s rodando: pausa motivo 4 (código MES 14)
+         Nivel_Max_TQ02 : Bool;   // W2.12 (calculado pelo FC6) TQ-02 cheio pelo LIT-101 (Param.Nivel_Max_L, com histerese): B1 cortada e FV102 fechada (código MES 7, como o LSH-101)
       END_STRUCT;
       Fim : Struct   // Bloco da OP terminada (FB3 preenche; o FC11 copia para o DB MES com OpConcluida por último)
          Publicar : Bool;   // 1 = há OP terminada para publicar; o FC11 publica e volta a 0
@@ -129,6 +132,9 @@ NON_RETAIN
          Temp_Max_Histerese_C : Real;   // FC6: o corte por Temp_Max_Aquecedor_C só libera abaixo de Temp_Max_Aquecedor_C - isto (°C)
          Atraso_ON_Inversor_ms : DInt;   // FC10/FB1: espera entre a marcha (DI0 do G120 pelo relé) e o ON do telegrama (ms)
          Espera_Pronto_Inversor_ms : DInt;   // FC10/FB1: marcha ligada há este tempo e o G120 não ficou pronto para ligar = começa a contar o 'sem girar' (ms)
+         FY102_Vel_Max_Pct : Real;   // FC10/FB1: limite de rotação da B1: 100 % na tela = este % da nominal (80 = ~2780 rpm; 100 = sem limite)
+         Nivel_Max_L : Real;   // FC6: com o LIT-101 em status bom, NIVEL_LITROS >= isto = TQ-02 cheio por software: corta a B1 e fecha a FV102 (L; 25 L = 100 %). O LSH-101 continua valendo
+         Nivel_Histerese_L : Real;   // FC6: o corte por Nivel_Max_L só libera abaixo de Nivel_Max_L - isto (L; 1,25 L = 5 %)
       END_STRUCT;
       Interno : Struct   // Memória do FC11 e do FC6 (não mexer)
          VidaMes_Anterior : Word;   // FC11: último VidaMes visto
@@ -145,6 +151,7 @@ NON_RETAIN
          FY102_Sem_Girar_ms : DInt;   // FC6: há quanto tempo a B1 tem marcha sem estar "em operação" (ms)
          FY105_Sem_Girar_ms : DInt;   // FC6: idem ventilador M1
          Temp_Max_Ativa : Bool;   // FC6: 1 = aquecedor cortado pela temperatura máxima (com histerese)
+         Nivel_Max_Ativa : Bool;   // FC6: 1 = TQ-02 cheio pelo LIT-101 (com histerese): B1 cortada e FV102 fechada
       END_STRUCT;
    END_VAR
 
@@ -189,6 +196,9 @@ BEGIN
    Param.Temp_Max_Histerese_C := 2.0;
    Param.Atraso_ON_Inversor_ms := 300;
    Param.Espera_Pronto_Inversor_ms := 2000;
+   Param.FY102_Vel_Max_Pct := 80.0;
+   Param.Nivel_Max_L := 25.0;
+   Param.Nivel_Histerese_L := 1.25;
    Interno.Tempo_Sem_Vida_MES_ms := 5000;
    Interno.Vidas_MES_Desde_Fim := 2;
 

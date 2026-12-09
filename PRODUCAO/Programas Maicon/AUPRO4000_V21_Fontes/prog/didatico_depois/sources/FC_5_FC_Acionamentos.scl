@@ -3,24 +3,31 @@ TITLE = Saídas digitais, válvula FV102 e torre de sinalização
 { S7_Optimized_Access := 'TRUE' }
 AUTHOR : Exxer
 FAMILY : AUPRO
-VERSION : 1.2
+VERSION : 1.3
 //Liga as saídas digitais, o setpoint da válvula FV102 e a torre de sinalização a partir dos comandos efetivos do FC6.
 //Os comandos Sup_Hab_* e Hab_PID_* já incluem os intertravamentos.
 //Inversores: a marcha e a velocidade vão pelo PROFIBUS (FC10 FC_Inversores). As saídas %Q0.0 (FY102) e %Q0.3 (FY105) ligam a
 //DI0 de cada inversor, usada como PERMISSÃO de hardware (no inversor: p0845[0] = r722.0, OFF2; com p0922=1 o p0844 fica preso em r2090.1). Por isso o CLP liga a saída
 //junto com o comando de marcha; sem ela o inversor fica em OFF2 (para por inércia).
    VAR_TEMP 
-      torre : DWord;   // Montagem da palavra de saída da torre de sinalização
-      alarmeProcesso : Bool;   // Algum intertravamento de processo ou instrumento ruim
+      alarmeProcesso : Bool;   // Algum intertravamento de processo ou instrumento ruim (e não é falha grave)
       falhaGrave : Bool;   // Emergência ou falha de inversor (inclusive motor comandado sem girar)
       sp : Real;   // Setpoint da válvula FV102 (%)
       pedidoBomba : Bool;   // 1 = alguém pediu a bomba (manual ou alguma malha)
       existeAlarme : Bool;   // 1 = há pelo menos um alarme ativo (palavras de alarme diferentes de 0)
-      luzVermelha : Bool;   // Segmento vermelho da torre
-      luzAmarela : Bool;   // Segmento amarelo da torre
-      luzVerde : Bool;   // Segmento verde da torre
-      luzAzul : Bool;   // Segmento azul da torre
-      luzBranca : Bool;   // Segmento branco da torre
+      cargaLigada : Bool;   // 1 = bomba, aquecedor ou arrefecimento ligado
+      corTorre : Byte;   // Código de cor da torre (aparência*16 + cor), o mesmo para os 5 segmentos
+      saida0 : DWord;   // Bytes 0..3 dos dados de saída da torre (buzzer, segmento 5, 4, 3)
+      saida1 : DWord;   // Bytes 4..7 dos dados de saída da torre (segmento 2, 1, sem uso, sem uso)
+   END_VAR
+
+   VAR CONSTANT 
+      COR_APAGADA : Byte := 16#00;   // Torre DV2520: cor 0 = segmento apagado
+      COR_VERDE : Byte := 16#02;   // Cor 2 = verde (aparência 0 = fixo)
+      COR_VERMELHA : Byte := 16#04;   // Cor 4 = vermelho (fixo)
+      COR_AMBAR : Byte := 16#06;   // Cor 6 = âmbar (fixo; o CLP faz a piscada com Clock_1Hz)
+      COR_BRANCA : Byte := 16#07;   // Cor 7 = branco (fixo)
+      BUZZER_DESLIGADO : Byte := 16#00;   // Byte 0 = buzzer: a DV2520 não tem buzzer, fica sempre 0
    END_VAR
 
 
@@ -91,13 +98,26 @@ BEGIN
 	
 	// ===== 7. Torre de sinalização IO-Link (-A2 X0.5) =====
 	// Substitui os sinaleiros H1..H4 (%Q0.5..%Q1.0, agora reserva).
-	// TODO: conferir na IODD da torre qual bit liga cada segmento e a cor de cada um. Proposta:
-	//   bit 0 = vermelho  : emergência ou falha de inversor (telegrama/contato, ou B1/M1 comandado sem girar)
-	//   bit 1 = amarelo   : intertravamento de processo, instrumento ruim ou seletora a rearmar (pisca 1 Hz)
-	//   bit 2 = verde     : bomba, aquecedor ou arrefecimento ligado
-	//   bit 3 = azul      : alguma malha PID ativa
-	//   bit 4 = branco    : bancada pronta (segurança OK e sem alarmes)
+	// Torre: ifm DV2520 (5 segmentos RGB, sem buzzer, sem dados de entrada), no mestre AL1306 porta X0.5,
+	// modo de operação RGB (parâmetro índice 684 = 1, padrão de fábrica). Dados de saída: 6 bytes, %QB280..%QB285:
+	//   byte 0 (%QB280) = buzzer (a DV2520 não tem: fica 0)
+	//   byte 1 (%QB281) = segmento 5 (topo)    byte 2 (%QB282) = segmento 4    byte 3 (%QB283) = segmento 3
+	//   byte 4 (%QB284) = segmento 2           byte 5 (%QB285) = segmento 1 (base)    bytes 6 e 7: sem uso
+	// Cada byte de segmento = aparência * 16 + cor:
+	//   cor: 0 apagado, 1 azul, 2 verde, 3 ciano, 4 vermelho, 5 roxo, 6 âmbar, 7 branco, 8 limão
+	//   aparência: 0 fixo, 1 piscando lento, 2 piscando médio, 3 piscando rápido
+	// "IOL_TORRE_OUT0" (%QD280) leva os bytes 0..3 e "IOL_TORRE_OUT1" (%QD284) os bytes 4..7. Numa DWord o
+	// byte de MENOR endereço é o mais significativo: %QB280 = bits 24..31 (%B3) e %QB283 = bits 0..7 (%B0).
+	//
+	// A torre inteira acende numa cor só (os 5 segmentos iguais), a do estado de maior prioridade:
+	//   1. vermelho fixo     : falha grave (emergência, falha de inversor, B1/M1 comandado sem girar)
+	//   2. âmbar piscando    : alarme de processo (intertravamento, instrumento ruim, seletora a rearmar)
+	//   3. verde fixo        : bomba, aquecedor ou arrefecimento ligado
+	//   4. branco fixo       : bancada pronta (sem alarme e nada ligado)
+	// (A versão anterior tinha um segmento azul para "malha PID ativa"; na torre de uma cor só ele deixou de existir.
+	// As malhas ativas aparecem na IHM.)
 	
+	// 7.1 Estados que a torre mostra
 	// Falha grave: emergência ou falha de algum inversor (também "B1 sem girar" e "M1 sem girar", M7 rodada 2)
 	#falhaGrave := "DB_IHM".Alarme.Emergencia
 	               OR "DB_IHM".Alarme.FY102_Falha
@@ -111,21 +131,38 @@ BEGIN
 	// Alarme de processo: há alarme, mas não é falha grave
 	#alarmeProcesso := #existeAlarme AND NOT #falhaGrave;
 	
-	// Decide cada cor da torre
-	#luzVermelha := #falhaGrave;
-	#luzAmarela := #alarmeProcesso AND "Clock_1Hz";   // pisca em 1 Hz
-	#luzVerde := "SD FY102" OR "SD TZ104" OR "SD FY105";
-	#luzAzul := "Hab_PID_Nivel" OR "Hab_PID_Pressao" OR "Hab_PID_Vazao" OR "Hab_PID_Temp" OR "Hab_PID_Valvula";
-	#luzBranca := NOT #existeAlarme;                  // nenhum alarme: bancada pronta
+	// Alguma carga ligada: bomba B1 (FY102), aquecedor TZ104 ou arrefecimento M1 (FY105)
+	#cargaLigada := "SD FY102" OR "SD TZ104" OR "SD FY105";
 	
-	// Monta a palavra da torre (bit n = segmento n) e envia
-	#torre := 16#0;
-	#torre.%X0 := #luzVermelha;
-	#torre.%X1 := #luzAmarela;
-	#torre.%X2 := #luzVerde;
-	#torre.%X3 := #luzAzul;
-	#torre.%X4 := #luzBranca;
-	"IOL_TORRE_OUT0" := #torre;
+	// 7.2 Escolhe a cor pela prioridade (o primeiro estado verdadeiro vence)
+	IF #falhaGrave THEN
+	    #corTorre := #COR_VERMELHA;             // 1. vermelho fixo
+	ELSIF #alarmeProcesso THEN
+	    // 2. âmbar piscando em 1 Hz: o próprio CLP alterna âmbar / apagado com o bit de clock
+	    IF "Clock_1Hz" THEN
+	        #corTorre := #COR_AMBAR;
+	    ELSE
+	        #corTorre := #COR_APAGADA;
+	    END_IF;
+	ELSIF #cargaLigada THEN
+	    #corTorre := #COR_VERDE;                // 3. verde fixo
+	ELSE
+	    #corTorre := #COR_BRANCA;               // 4. branco fixo: pronta
+	END_IF;
+	
+	// 7.3 Monta os 8 bytes de saída: o mesmo código de cor nos 5 segmentos
+	#saida0.%B3 := #BUZZER_DESLIGADO;   // byte 0 (%QB280): buzzer
+	#saida0.%B2 := #corTorre;           // byte 1 (%QB281): segmento 5
+	#saida0.%B1 := #corTorre;           // byte 2 (%QB282): segmento 4
+	#saida0.%B0 := #corTorre;           // byte 3 (%QB283): segmento 3
+	#saida1.%B3 := #corTorre;           // byte 4 (%QB284): segmento 2
+	#saida1.%B2 := #corTorre;           // byte 5 (%QB285): segmento 1
+	#saida1.%B1 := 16#00;               // byte 6: sem uso
+	#saida1.%B0 := 16#00;               // byte 7: sem uso
+	
+	// 7.4 Envia para o mestre IO-Link
+	"IOL_TORRE_OUT0" := #saida0;
+	"IOL_TORRE_OUT1" := #saida1;
 	
 END_FUNCTION
 

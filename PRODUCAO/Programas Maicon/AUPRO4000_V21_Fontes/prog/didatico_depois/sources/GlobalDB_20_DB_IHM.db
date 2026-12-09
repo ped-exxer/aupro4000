@@ -125,13 +125,13 @@ NON_RETAIN
          Temp_Max_Aquecedor : Bool;   // W2.9 TIT-104 acima de DB_OP.Param.Temp_Max_Aquecedor_C: aquecedor bloqueado por software. Byte 92.5
       END_STRUCT;
       Alarmes_W1 : Word;   // Bits 0..15 = Alarme.Emergencia .. Alarme.Inst_Valvula_Ruim (para alarmes discretos da IHM)
-      Alarmes_W2 : Word;   // Bit 0 = Conflito_PID_Bomba, 1 = Rearme_Seletora, 2 = tempo-limite de etapa, 3 = OP em pausa, 4 = instrumento ruim na OP, 5 = TQ-02 sem produto ao aguardar (DB_OP.Alarme), 6 = B1 sem girar, 7 = M1 sem girar, 8 = aquecedor manual desligado por tempo, 9 = temperatura máxima do aquecedor, 10 = aquecimento implausível, 11 = tempo máximo da OP
+      Alarmes_W2 : Word;   // Bit 0 = Conflito_PID_Bomba, 1 = Rearme_Seletora, 2 = tempo-limite de etapa, 3 = OP em pausa, 4 = instrumento ruim na OP, 5 = TQ-02 sem produto ao aguardar (DB_OP.Alarme), 6 = B1 sem girar, 7 = M1 sem girar, 8 = aquecedor manual desligado por tempo, 9 = temperatura máxima do aquecedor, 10 = aquecimento implausível, 11 = tempo máximo da OP, 12 = TQ-02 cheio pelo LIT-101 (DB_OP.Alarme.Nivel_Max_TQ02)
       Param : Struct   // Ajustes da bancada (conferir no campo; mudar o valor inicial depois de confirmado)
          LSL105_ATIVO_EM_1 : Bool;   // FALSE (D7, 2026-12-05): chave NA, fecha com água -> %I1.1 = 1 = há água no reservatório. TRUE só se a chave for trocada por uma que fecha sem água. Painel: RA8 ainda corta a B1 pelo NF 21-22 com água (trocar para 21-24)
          FSL102_ATIVO_EM_1 : Bool;   // FALSE (D7, 2026-12-05): boia NA, fecha com água -> %I1.5 = 1 = há água na sucção da B1. Painel: RA9 ainda corta a B1 pelo NF 21-22 com água (trocar para 21-24)
          FALHA_INV_ATIVA_EM_1 : Bool;   // A CONFERIR: FALSE = %I1.2/%I1.3 em 0 indica falha (contato NF borne 18 com p0730 = r52.3). TRUE = 1 indica falha
-         Nivel_Offset : Real;   // TODO conferir: offset do nível (unidade do VPT10_NIVEL) herdado da máquina antiga
-         Nivel_Fator_L : Real;   // TODO conferir: fator para litros herdado da máquina antiga
+         Nivel_Offset : Real;   // Offset do nível LIT-101, na unidade do bruto do VPT10 (não confirmada, provável Pa). -161.157: calibração em campo 09/12/2026, reta por 2 pontos: 5 % (185,084) e 100 % (639,696, nível parado às 15:41; 100 % = 25 L exatos). O ponto de 50 % (407,711) lê ~51,5 %
+         Nivel_Fator_L : Real;   // Fator para litros (L por unidade do bruto do VPT10). 0.0522424: calibração em campo 09/12/2026 (reta por 2 pontos 5 % e 100 % de 09/12 15:41, 100 % = 25 L). Corte da B1 em 25 L: DB_OP.Param.Nivel_Max_L (FC6)
          FV105_Raw_0 : Int;   // TODO: valor bruto IO-Link da saída AO1 (X0.8) para FV105 fechada (4 mA). Depende da IODD do conversor
          FV105_Raw_100 : Int;   // TODO: valor bruto IO-Link para FV105 aberta (20 mA). Com 0 e 0 a FV105 não recebe comando
          LT105_Raw_Min : Int;   // PROVISÓRIO - TODO confirmar modelo ifm/IODD: valor bruto (1ª palavra do PD) no início da faixa do LT105
@@ -185,8 +185,8 @@ BEGIN
    SP.Aquecedor_Man_Pct := 100.0;
    SP.Arrefecimento_Pct := 100.0;
    SP.FV105_Abertura_Pct := 100.0;
-   Param.Nivel_Offset := -270.0;
-   Param.Nivel_Fator_L := 0.046913;
+   Param.Nivel_Offset := -161.157;
+   Param.Nivel_Fator_L := 0.0522424;
    Param.LT105_Raw_Max := 27648;
    Param.LT105_Min_mm := 150.0;
    Param.LT105_Max_mm := 1600.0;
