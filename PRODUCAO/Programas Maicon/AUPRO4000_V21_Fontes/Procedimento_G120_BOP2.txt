@@ -1,0 +1,88 @@
+﻿AUPRO4000 - SINAMICS G120 (CU240E-2 DP + BOP-2 + PM240-2)
+Procedimento de parametrização pelo BOP-2 - FY102 e FY105 - 09/12/2026
+Executado na bancada em 09/12/2026.
+
+FY102 = inversor da ESQUERDA (olhando o painel de frente)
+        motobomba B1 - motor WEG W01 1,50 kW (2 cv), 220 V triângulo,
+        60 Hz, 3475 rpm, 5,23 A, cos φ 0,88 - PROFIBUS 3 - permissão RA0
+FY105 = inversor da DIREITA
+        motor do radiador M1 - IBR MS561-4 0,06 kW (0,08 cv), 220 V
+        triângulo, 60 Hz, 1580 rpm, 0,51 A, cos φ 0,60 - PROFIBUS 4 -
+        permissão RA3
+
+TECLAS  ▲/▼ muda menu ou valor   OK entra/confirma   ESC volta
+        ESC > 3 s = tela inicial  OK > 5 s = edita dígito a dígito
+
+                                           FY102 (esq.)   FY105 (dir.)
+0. FIAÇÃO (antes de ligar)
+│   ├── ponte borne 69 (DI COM) → borne 28 (GND)   (definitiva)
+│   ├── permissão chega no borne 5 (DI0)
+│   ├── relé de permissão .................. RA0           RA3
+│   └── motor ligado em triângulo 220 V
+│
+├── Tela inicial: ESC (> 3 s), depois ESC → MONITOR
+│   Menus com ▼: MONITOR > CONTROL > DIAGNOS > PARAMS > SETUP > EXTRAS
+│
+├── 1. EXTRAS (opcional: voltar ao padrão de fábrica)
+│   └── ▼ até EXTRAS > OK > ▼ até DRVRESET > OK > OK → aguardar -DONE-
+│
+├── 2. SETUP (comissionamento rápido): ▼ até SETUP > OK
+│   │   Em cada tela: OK > ▲/▼ ajusta > OK > ▼ próxima
+│   ├── RESET ..................... nO
+│   ├── DRV APPL (p0096) .......... EXPERT (se aparecer)
+│   ├── EUR/USA  (p0100) .......... KW 60HZ
+│   ├── LOAD TYP (p0205) .......... manter (OK > OK)
+│   ├── INV VOLT (p0210) .......... 220           220
+│   ├── MOT TYPE (p0300) .......... INDUCT        INDUCT
+│   ├── MOT CODE (p0301) .......... 0             0   (se aparecer)
+│   ├── MOT VOLT (p0304) .......... 220 V         220 V
+│   ├── MOT CURR (p0305) .......... 5.23 A        0.51 A  (*)
+│   ├── MOT POW  (p0307) .......... 1.50 kW       0.06 kW (*)
+│   ├── MOT FREQ (p0310) .......... 60 Hz         60 Hz
+│   ├── MOT RPM  (p0311) .......... 3475 rpm      1580 rpm
+│   ├── MOT COOL (p0335) .......... SELF          SELF
+│   ├── TEC APPL (p0500) .......... PUMP FAN      PUMP FAN
+│   ├── CTRL MOD (p1300) .......... VF QUAD       VF QUAD
+│   ├── MAc PAr  (p0015) .......... 7 (FB cdS)    7 (FB cdS)
+│   ├── MIN RPM  (p1080) .......... 0             0
+│   ├── MAX RPM  (p1082) .......... 3475          1580
+│   ├── RAMP UP  (p1120) .......... 5 s           5 s
+│   ├── RAMP DWN (p1121) .......... 5 s           5 s
+│   ├── OFF3 RP  (p1135) .......... manter (OK > OK)
+│   ├── MOT ID   (p1900) .......... OFF           OFF
+│   └── FINISH .................... YES > OK → aguardar -DONE-
+│
+├── 3. PARAMS (parâmetros que o SETUP não pede)
+│   │   ESC até a tela inicial > ▼ até PARAMS > OK > ▲/▼ EXPERT FILTER > OK
+│   │   Para cada parâmetro: ▲/▼ até o número > OK > ajusta > OK
+│   │   (se o parâmetro tiver índice: OK > escolhe [00] > OK > ajusta > OK)
+│   ├── cos φ do motor
+│   │   ├── p0010 ................. 1             1
+│   │   ├── p0308 ................. 0.88          0.60
+│   │   └── p3900 ................. 3 (aguardar voltar a 0)
+│   └── PROFIBUS e permissão
+│       ├── p0918 ................. 3             4
+│       ├── p0922 ................. 1             1
+│       ├── p2000 ................. 3475          1580
+│       ├── p0844[00] ............. r2090.1 (do telegrama: não alterar)
+│       └── p0845[00] ............. r722.0  (DI0 = permissão)
+│
+├── 4. GRAVAR
+│   ├── ESC até a tela inicial > ▼ até EXTRAS > OK > ▼ até RAM-ROM > OK > OK
+│   └── desligar e religar o inversor
+│
+└── 5. Só se o motor girar ao contrário
+    └── PARAMS > EXPERT FILTER > p1821 = 1 > repetir o passo 4
+
+(*) Motor do FY105 muito pequeno para o PM240-2: se o BOP-2 recusar
+    0.51 A / 0.06 kW, usar o menor valor aceito e anotar aqui:
+    p0305 = ______   p0307 = ______
+    Com p0305 acima da placa, a proteção do motor fica com o disjuntor.
+
+LED BF (PROFIBUS)
+  verde fixo ............. OK
+  apagado ................ PROFIBUS não usado
+  vermelho lento ......... configuração errada (p0918 / p0922)
+  vermelho rápido ........ sem comunicação
+
+Após a permissão (r0722.0 = 1), dar novo comando de liga (borda 0→1).

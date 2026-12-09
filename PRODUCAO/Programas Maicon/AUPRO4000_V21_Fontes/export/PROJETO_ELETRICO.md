@@ -93,8 +93,14 @@ tipo de sinal de nenhuma das duas.
   exemplo, velocidade fixa por DI2), que não está no PDF. Isso bate com o comentário da tag `SD VEL FIX FY102`
   ("seleção velocidade SP2") e corrige a hipótese "bypass" do ANALISE.md.
 - Falha: relé do inversor, borne 18 (NF) → %I1.2. STO: RS1 14/24 → bornes 17 / P1 (STO1/STO2).
-- Motor B1: 4 polos, 220 V, **1,5 cv**; inversor anotado como **0,75 kW / 1,7 A / 1 hp**, I linha 2,9 A, alimentado
-  em L1/N1 (monofásico) por QM1 (K32A2C6, 6 A curva C). O motor está acima da potência anotada do inversor: conferir.
+- Motor B1 no PDF: 4 polos, 220 V, **1,5 cv**; inversor anotado como **0,75 kW / 1,7 A / 1 hp**, I linha 2,9 A,
+  alimentado em L1/N1 (monofásico) por QM1 (K32A2C6, 6 A curva C).
+- **Placa do motor B1 (foto de 2026-12-09; vale sobre o PDF):** motobomba Dancor CAM-W21 2,0 cv com motor **WEG W01
+  Premium, 1,50 kW (2,00 cv), 2 polos, 3475 rpm**, 220 V triângulo / 380 V estrela, 60 Hz, **5,23 A em 220 V**,
+  FS 1,20, cos φ 0,88, IR3, rendimento 85,5 %, Ip/In 7,8. Ligado em **triângulo 220 V** na saída do inversor. O motor
+  está acima da potência anotada do inversor (0,75 kW): conferir a potência do PM240-2 instalado. Parametrização do
+  G120 em `Comissionamento_G120_BOP2.txt` (rev7); resumo em duas colunas (FY102/FY105) em
+  `Procedimento_G120_BOP2.txt`.
 - **Ponte borne 69 → borne 28 obrigatória** (DI COM, comum das DI0–DI3, ao GND da CU240E-2). Não está no 208450 REV3;
   foi feita em campo em 2026-12-04 e é **definitiva**. Sem ela a DI0 não lê os 24 V e a permissão OFF2 fica em 0
   (ZSW1 = 16#EB60, OFF2 ativo e bloqueio de ligar, mesmo com STW1 = 16#047F e RA0 fechado).
@@ -102,11 +108,18 @@ tipo de sinal de nenhuma das duas.
   aparece, o inversor só parte com nova borda de ON (0→1). Partiu e chegou a 100 % pela rede às 16:47 de 2026-12-04.
 - Numeração dos bornes: na CU240E-2, DI0 = borne 5, DI1 = 6, DI2 = 7, e o 23 é a saída a relé DO2. Os "borne 23" e
   "borne 6" da folha 8 não batem com a CU: conferir a numeração da folha 8.
+- **Posição no painel: o FY102 é o inversor da ESQUERDA** (olhando o painel de frente). Confirmado em campo em
+  2026-12-09; o 208450 REV3 não informa a posição física (a folha "Layout" é só o diagrama de rede).
 
 ### 2.2 FY105
 
-- Aciona o **ventilador M1** (4 polos, 220 V, 0,5 cv / 0,37 kW, In 2,1 A), folha 3, por QM3 (K32A2C10, 10 A curva C).
-  Não é bomba.
+- Aciona o **ventilador M1** (folha 3, por QM3, K32A2C10, 10 A curva C). Não é bomba. O PDF e os documentos antigos
+  davam 4 polos, 220 V, 0,5 cv / 0,37 kW, In 2,1 A: **errado**.
+- **Placa do motor M1 (foto de 2026-12-09):** IBR Redutores **MS561-4, 0,06 kW (0,08 cv), 4 polos, 1580 rpm**, 220 V
+  triângulo / 380 V estrela, 60 Hz, **0,51 A em 220 V**, cos φ 0,60, rendimento 52 %, FS 1,4, Ip/In 3,6. Ligado em
+  **triângulo 220 V**. A corrente é muito baixa para o PM240-2: se o BOP-2 recusar p0305/p0307 pelo limite mínimo,
+  usa-se o menor valor aceito (anotado na folha do FY105 em `Comissionamento_G120_BOP2.txt`, rev7, e em
+  `Procedimento_G120_BOP2.txt`).
 - Comandos por fio (folha 8): DI0 (borne 23) ← RA3 = **%Q0.3 "LIGA ARREFECIMENTO"**; DI2 (borne 6) ← RA5, cuja bobina
   vem do mestre IO-Link **-A2 X0.7 "HABILITA FY105"** (folha 5.C11 / folha 9); AI0+ (borne 4, fio #70) ← saída AO2
   do **conversor IO-Link 4…20 mA em -A2 X0.8**; a AO1 do mesmo conversor comanda a **FV105 "válvula de arrefecimento"**
@@ -118,6 +131,8 @@ tipo de sinal de nenhuma das duas.
   2026-12-04 e **definitiva**; permissão OFF2 pela DI0 (borne 5) em **p0845[0] = r722.0**; partida só com nova borda
   de ON depois da permissão. Partiu e chegou a 100 % pela rede às 16:47 de 2026-12-04. Os "borne 23" (DI0) e
   "borne 6" (DI2) da folha 8 não batem com a CU240E-2 (DI0 = 5, DI2 = 7, 23 = DO2): ver 2.1.
+- **Posição no painel: o FY105 é o inversor da DIREITA** (olhando o painel de frente). Confirmado em campo em
+  2026-12-09 (o FY102 é o da esquerda); o 208450 REV3 não informa a posição física.
 
 ### 2.3 Aquecedor TY-104 / TZ-104
 
@@ -151,6 +166,8 @@ Ver seção 1. Resumo das diferenças com `plc_tags.tsv`:
 8. FY102 e FY105: falta no PDF a ponte borne 69 → 28 (DI COM → GND), obrigatória para a DI0 funcionar; feita em campo
    em 2026-12-04 (definitiva). Os bornes da folha 8 (DI0 = 23, DI2 = 6) não batem com a CU240E-2 (DI0 = 5, DI1 = 6,
    DI2 = 7, 23 = DO2): conferir a folha 8. Permissão OFF2 da DI0: p0845[0] = r722.0.
+9. O PDF não informa a posição física dos inversores no painel (a folha "Layout" é só o diagrama de rede). Em campo
+   (2026-12-09), olhando o painel de frente: FY102 (B1, PROFIBUS 3) à ESQUERDA, FY105 (M1, PROFIBUS 4) à DIREITA.
 
 ### 2.6 Medidor, rede, endereços e terminação
 

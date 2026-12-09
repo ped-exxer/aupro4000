@@ -52,11 +52,11 @@ de instrumento. A cor é a da tag no P&ID.
 | VY-01 | Válvula solenoide de descarga | — | Saída do TQ-02 para o reservatório | Vermelho | Discreto |
 | FV-102 | Posicionador da válvula de controle do envase | Vivace VVP10 | Linha de envase, entre o FIT-102 e o TQ-02 | Rosa | Profibus PA |
 | FV-105 | Posicionador da válvula de controle da recirculação | — | Saída do TQ-01 para o trocador de calor | Laranja | IO-Link |
-| FY-102 | Inversor de frequência da bomba B1 | — | Painel | Azul-escuro | Profibus DP |
-| FY-105 | Inversor de frequência do ventilador M1 | — | Painel | Azul-escuro | Profibus DP |
+| FY-102 | Inversor de frequência da bomba B1 | — | Painel, inversor da esquerda (olhando de frente) | Azul-escuro | Profibus DP |
+| FY-105 | Inversor de frequência do ventilador M1 | — | Painel, inversor da direita (olhando de frente) | Azul-escuro | Profibus DP |
 | TY-104 | Relé de estado sólido da resistência TZ-104 | — | Painel | Azul-escuro | Profibus DP |
-| B1 | Bomba | — | Entre o reservatório e o TQ-01 | Azul-claro | Pelo FY-102 |
-| M1 | Ventilador do trocador de calor | — | Linha de recirculação do TQ-01 | Azul-claro | Pelo FY-105 |
+| B1 | Bomba (motobomba Dancor CAM-W21; motor WEG W01, 1,5 kW / 2 cv, 3475 rpm) | — | Entre o reservatório e o TQ-01 | Azul-claro | Pelo FY-102 |
+| M1 | Ventilador do trocador de calor (motor IBR MS561-4, 0,06 kW, 1580 rpm) | — | Linha de recirculação do TQ-01 | Azul-claro | Pelo FY-105 |
 | TZ-104 | Resistência de aquecimento | — | Dentro do TQ-01 | Azul-claro | Pelo TY-104 |
 
 ## Malhas de controle

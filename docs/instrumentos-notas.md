@@ -369,7 +369,7 @@ Os três recebem o comando do CLP pela rede Profibus DP, segundo o projetista.
 ### FY-102: inversor da bomba B1
 
 - O que é: inversor de frequência do motor da B1.
-- Onde fica: no painel.
+- Onde fica: no painel; é o inversor da esquerda, olhando o painel de frente (conferido na bancada em 2026-12-09).
 - O que faz: liga a B1 e varia a velocidade dela. A velocidade decide quanta água entra no TQ-01 e, com isso, a
   pressão.
 - Como chega ao CLP: Profibus DP (confirmado também pela topologia do painel).
@@ -382,7 +382,7 @@ Os três recebem o comando do CLP pela rede Profibus DP, segundo o projetista.
 ### FY-105: inversor do ventilador M1
 
 - O que é: inversor de frequência do motor do ventilador M1.
-- Onde fica: no painel.
+- Onde fica: no painel; é o inversor da direita, olhando o painel de frente (conferido na bancada em 2026-12-09).
 - O que faz: liga o M1 e varia a velocidade dele, ou seja, quanto calor o trocador tira da água que volta ao
   reservatório.
 - Como chega ao CLP: Profibus DP (confirmado também pela topologia do painel).
@@ -410,6 +410,9 @@ São os equipamentos que gastam energia. Nenhum fala com o CLP: quem os comanda 
 - Onde fica: entre o reservatório e o TQ-01.
 - O que faz: leva água do reservatório ao TQ-01 e pressuriza o TQ-01. Pelo modelo do simulador, a vazão máxima é
   1,2 m³/h (20 L/min) e cai a zero com 5 bar no TQ-01 (valores de partida, a calibrar).
+- Motor (placa, 2026-12-09): motobomba Dancor CAM-W21 com motor WEG W01 Premium, 1,50 kW (2,00 cv), 3475 rpm,
+  220 V triângulo / 380 V estrela, 60 Hz, 5,23 A em 220 V, cos φ 0,88, FS 1,20, IR3, rendimento 85,5 %, Ip/In 7,8.
+  Na bancada vai ligado em triângulo (220 V).
 - Comandada por: FY-102.
 - Intertravamentos (no simulador): PSH-103, LSL do reservatório e FSL-102 a desligam.
 
@@ -418,6 +421,9 @@ São os equipamentos que gastam energia. Nenhum fala com o CLP: quem os comanda 
 - O que é: ventilador que sopra ar no trocador de calor.
 - Onde fica: no trocador, na linha de recirculação do TQ-01 (depois da FV-105).
 - O que faz: resfria a água que volta ao reservatório. Parado, o trocador ainda tira um pouco de calor.
+- Motor (placa, 2026-12-09): IBR Redutores MS561-4, 0,06 kW (0,08 cv), 1580 rpm, 220 V triângulo / 380 V estrela,
+  60 Hz, 0,51 A em 220 V, cos φ 0,60, rendimento 52 %, FS 1,4, Ip/In 3,6. Ligado em triângulo (220 V). Documentos
+  antigos davam 0,5 cv (0,37 kW): errado.
 - Comandado por: FY-105.
 
 ### TZ-104: resistência do TQ-01

@@ -712,8 +712,8 @@ PROFIBUS DP (PROFIBUS_1, mestre no endereço 2):
 
 | Estação | Endereço DP | Equipamento | Entradas | Saídas |
 |---|---|---|---|---|
-| FY102 | 3 | Inversor G120 (CU240E-2 DP) da bomba B1, telegrama 1 | %IW96 ZSW1, %IW98 NIST_A | %QW73 STW1, %QW75 NSOLL_A |
-| FY105 | 4 | Inversor G120 (CU240E-2 DP) do ventilador M1, telegrama 1 | %IW100 ZSW1, %IW102 NIST_A | %QW77 STW1, %QW79 NSOLL_A |
+| FY102 | 3 | Inversor G120 (CU240E-2 DP) da bomba B1, telegrama 1; o da esquerda no painel | %IW96 ZSW1, %IW98 NIST_A | %QW73 STW1, %QW75 NSOLL_A |
+| FY105 | 4 | Inversor G120 (CU240E-2 DP) do ventilador M1, telegrama 1; o da direita no painel | %IW100 ZSW1, %IW102 NIST_A | %QW77 STW1, %QW79 NSOLL_A |
 | VPT11_PRESSAO | 10 | Vivace VPT11 (PA): pressão do TQ-01, PIT-103 | %ID74 Real, %IB78 status | — |
 | VPT10_NIVEL | 11 | Vivace VPT10 (PA): nível do TQ-02, LIT-101 | %ID79 Real, %IB83 status | — |
 | VPT10_VAZAO | 12 | Vivace VPT10 (PA): vazão, FIT-102 | %ID69 Real, %IB73 status | — |
@@ -830,6 +830,18 @@ Além do telegrama, as saídas %Q0.0 (FY102) e %Q0.3 (FY105) ligam a DI0 de cada
 hardware** (OFF2; no inversor `p0845[0] = r722.0`, porque com p0922 = 1 o p0844 fica preso em r2090.1). O CLP
 liga a saída junto com a marcha; sem ela o inversor fica em OFF2. Depois que a permissão aparece, o inversor só
 parte com uma nova borda de ON.
+
+Motores (placas conferidas em 2026-12-09; os dois ligados em triângulo, 220 V). A folha de parametrização pelo
+BOP-2 é o `Comissionamento_G120_BOP2.txt` (rev7) das fontes do projeto TIA; o resumo em duas colunas (FY102/FY105)
+está em `Procedimento_G120_BOP2.txt`, na mesma pasta.
+
+| Inversor | Motor | Placa | p0304 / p0305 / p0307 / p0308 | p0311 = p1082 = p2000 |
+|---|---|---|---|---|
+| FY102 | B1: WEG W01 Premium (motobomba Dancor CAM-W21) | 1,50 kW (2,00 cv), 60 Hz, 5,23 A, cos φ 0,88 | 220 / 5,23 / 1,50 / 0,88 | 3475 rpm |
+| FY105 | M1: IBR Redutores MS561-4 | 0,06 kW (0,08 cv), 60 Hz, 0,51 A, cos φ 0,60 | 220 / 0,51 / 0,06 / 0,60 | 1580 rpm |
+
+O motor do M1 é muito pequeno para o PM240-2: se o BOP-2 recusar p0305 ou p0307 pelo limite mínimo, vale o menor
+valor aceito, anotado na folha do FY105.
 
 ### Instrumentos IO-Link (AL1306)
 

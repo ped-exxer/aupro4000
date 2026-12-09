@@ -1,9 +1,12 @@
-﻿AUPRO4000 - SINAMICS G120  CU240E-2 DP + BOP-2 + PM240-2   rev6 04/12/2026
-FY102  bomba B1  |  PROFIBUS 3  |  motor WEG 2 cv (≈1,5 kW), 220 V
+﻿AUPRO4000 - SINAMICS G120  CU240E-2 DP + BOP-2 + PM240-2   rev7 09/12/2026
+FY102  bomba B1  |  PROFIBUS 3  |  inversor da ESQUERDA no painel
+motor WEG W01 Premium (bomba Dancor CAM-W21): 1,50 kW (2,00 cv), 60 Hz,
+3475 rpm, 5,23 A em 220 V, cos φ 0,88, FS 1,20, IR3, rend. 85,5 %, Ip/In 7,8
+LIGAÇÃO: TRIÂNGULO 220 V (placa 220 Δ / 380 Y)
 ==============================================================================
 TECLAS  ▲/▼ muda menu, tela ou valor    OK entra/confirma    ESC volta
         ESC > 3 s = tela inicial   segurar OK > 5 s = editar dígito a dígito
-        ____ = valor da placa do motor    [ ] = marcar ao concluir
+        valores da placa do motor (fotos 09/12/2026)    [ ] = marcar
 ==============================================================================
 
 BOP-2   ESC > 3 s, depois ESC: visor MONITOR
@@ -26,17 +29,17 @@ BOP-2   ESC > 3 s, depois ESC: visor MONITOR
 │   ├── [ ] INV VOLT  (p0210) ......... 220
 │   ├── [ ] MOT TYPE  (p0300) ......... INDUCT  (= 1, conferir)
 │   ├── [ ] MOT CODE  (p0301) ......... 0  (se aparecer)
-│   ├── [ ] MOT VOLT  (p0304) ......... ____ V (placa)
-│   ├── [ ] MOT CURR  (p0305) ......... ____ A (placa)
-│   ├── [ ] MOT POW   (p0307) ......... ____ kW (placa; ≈ 1,5)
+│   ├── [ ] MOT VOLT  (p0304) ......... 220 V (placa; ligação triângulo)
+│   ├── [ ] MOT CURR  (p0305) ......... 5.23 A (placa, 220 V)
+│   ├── [ ] MOT POW   (p0307) ......... 1.50 kW (placa)
 │   ├── [ ] MOT FREQ  (p0310) ......... 60 Hz
-│   ├── [ ] MOT RPM   (p0311) ......... ____ rpm (placa)
+│   ├── [ ] MOT RPM   (p0311) ......... 3475 rpm (placa)
 │   ├── [ ] MOT COOL  (p0335) ......... SELF  (= 0, conferir)
 │   ├── [ ] TEC APPL  (p0500) ......... PUMP FAN  (= 1, conferir)
 │   ├── [ ] CTRL MOD  (p1300) ......... VF QUAD  (= 2)
 │   ├── [ ] MAc PAr   (p0015) ......... 7  (FB cdS)
 │   ├── [ ] MIN RPM   (p1080) ......... 0 rpm
-│   ├── [ ] MAX RPM   (p1082) ......... ____ rpm (= p0311)
+│   ├── [ ] MAX RPM   (p1082) ......... 3475 rpm (= p0311)
 │   ├── [ ] RAMP UP   (p1120) ......... 5 s
 │   ├── [ ] RAMP DWN  (p1121) ......... 5 s
 │   ├── [ ] OFF3 RP   (p1135) ......... manter (OK > OK)
@@ -47,13 +50,13 @@ BOP-2   ESC > 3 s, depois ESC: visor MONITOR
 ├── 3. PARAMS > EXPERT FILTER   (o SETUP não pede estes)
 │   ├── cos φ do motor
 │   │   ├── [ ] p0010 ................. 1
-│   │   ├── [ ] p0308 ................. ____ (placa)
+│   │   ├── [ ] p0308 ................. 0.88 (placa)
 │   │   └── [ ] p3900 ................. 3  (aguardar voltar a 0)
 │   └── PROFIBUS e permissão
 │       ├── [ ] p0918 ................. 3
 │       ├── [ ] p0922 ................. 1
-│       ├── [ ] p2000 ................. ____ rpm (= p1082)
-│       ├── [ ] p0844 > [00] .......... r2090.1  (fixo: telegrama, não alterar)
+│       ├── [ ] p2000 ................. 3475 rpm (= p1082)
+│       ├── [ ] p0844 > [00] .......... r2090.1  (do telegrama: não alterar)
 │       └── [ ] p0845 > [00] .......... r722.0   (DI0 = permissão)
 │
 ├── 4. EXTRAS
@@ -69,12 +72,16 @@ LED BF apagado ........... PROFIBUS não usado
 LED BF vermelho lento .... configuração errada
 LED BF vermelho rápido ... sem comunicação
 Após a permissão (r0722.0 = 1), dar novo comando de liga (borda 0→1).
-AUPRO4000 - SINAMICS G120  CU240E-2 DP + BOP-2 + PM240-2   rev6 04/12/2026
-FY105  ventilador M1  |  PROFIBUS 4  |  motor 0,5 cv (≈0,37 kW)
+AUPRO4000 - SINAMICS G120  CU240E-2 DP + BOP-2 + PM240-2   rev7 09/12/2026
+FY105  ventilador M1  |  PROFIBUS 4  |  inversor da DIREITA no painel
+motor IBR Redutores MS561-4: 0,06 kW (0,08 cv), 60 Hz, 1580 rpm,
+0,51 A em 220 V, cos φ 0,60, rend. 52 %, FS 1,4, Ip/In 3,6
+(documentos antigos diziam 0,5 cv / 0,37 kW: ERRADO)
+LIGAÇÃO: TRIÂNGULO 220 V (placa 220 Δ / 380 Y)
 ==============================================================================
 TECLAS  ▲/▼ muda menu, tela ou valor    OK entra/confirma    ESC volta
         ESC > 3 s = tela inicial   segurar OK > 5 s = editar dígito a dígito
-        ____ = valor da placa do motor    [ ] = marcar ao concluir
+        valores da placa do motor (fotos 09/12/2026)    [ ] = marcar
 ==============================================================================
 
 BOP-2   ESC > 3 s, depois ESC: visor MONITOR
@@ -97,17 +104,20 @@ BOP-2   ESC > 3 s, depois ESC: visor MONITOR
 │   ├── [ ] INV VOLT  (p0210) ......... 220
 │   ├── [ ] MOT TYPE  (p0300) ......... INDUCT  (= 1, conferir)
 │   ├── [ ] MOT CODE  (p0301) ......... 0  (se aparecer)
-│   ├── [ ] MOT VOLT  (p0304) ......... ____ V (placa)
-│   ├── [ ] MOT CURR  (p0305) ......... ____ A (placa)
-│   ├── [ ] MOT POW   (p0307) ......... ____ kW (placa; ≈ 0,37)
+│   ├── [ ] MOT VOLT  (p0304) ......... 220 V (placa; ligação triângulo)
+│   ├── [ ] MOT CURR  (p0305) ......... 0.51 A (placa, 220 V)
+│   ├── [ ] MOT POW   (p0307) ......... 0.06 kW (placa)
+│   │       NOTA: motor muito pequeno para o PM240-2. Se o BOP-2
+│   │       recusar p0305 ou p0307 (limite mínimo), usar o menor
+│   │       valor aceito e anotar aqui: p0305 = ____  p0307 = ____
 │   ├── [ ] MOT FREQ  (p0310) ......... 60 Hz
-│   ├── [ ] MOT RPM   (p0311) ......... ____ rpm (placa)
+│   ├── [ ] MOT RPM   (p0311) ......... 1580 rpm (placa)
 │   ├── [ ] MOT COOL  (p0335) ......... SELF  (= 0, conferir)
 │   ├── [ ] TEC APPL  (p0500) ......... PUMP FAN  (= 1, conferir)
 │   ├── [ ] CTRL MOD  (p1300) ......... VF QUAD  (= 2)
 │   ├── [ ] MAc PAr   (p0015) ......... 7  (FB cdS)
 │   ├── [ ] MIN RPM   (p1080) ......... 0 rpm
-│   ├── [ ] MAX RPM   (p1082) ......... ____ rpm (= p0311)
+│   ├── [ ] MAX RPM   (p1082) ......... 1580 rpm (= p0311)
 │   ├── [ ] RAMP UP   (p1120) ......... 5 s
 │   ├── [ ] RAMP DWN  (p1121) ......... 5 s
 │   ├── [ ] OFF3 RP   (p1135) ......... manter (OK > OK)
@@ -118,13 +128,13 @@ BOP-2   ESC > 3 s, depois ESC: visor MONITOR
 ├── 3. PARAMS > EXPERT FILTER   (o SETUP não pede estes)
 │   ├── cos φ do motor
 │   │   ├── [ ] p0010 ................. 1
-│   │   ├── [ ] p0308 ................. ____ (placa)
+│   │   ├── [ ] p0308 ................. 0.60 (placa)
 │   │   └── [ ] p3900 ................. 3  (aguardar voltar a 0)
 │   └── PROFIBUS e permissão
 │       ├── [ ] p0918 ................. 4
 │       ├── [ ] p0922 ................. 1
-│       ├── [ ] p2000 ................. ____ rpm (= p1082)
-│       ├── [ ] p0844 > [00] .......... r2090.1  (fixo: telegrama, não alterar)
+│       ├── [ ] p2000 ................. 1580 rpm (= p1082)
+│       ├── [ ] p0844 > [00] .......... r2090.1  (do telegrama: não alterar)
 │       └── [ ] p0845 > [00] .......... r722.0   (DI0 = permissão)
 │
 ├── 4. EXTRAS
@@ -140,3 +150,4 @@ LED BF apagado ........... PROFIBUS não usado
 LED BF vermelho lento .... configuração errada
 LED BF vermelho rápido ... sem comunicação
 Após a permissão (r0722.0 = 1), dar novo comando de liga (borda 0→1).
+Resumo em duas colunas (FY102/FY105): Procedimento_G120_BOP2.txt
