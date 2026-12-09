@@ -19,3 +19,5 @@ PRODUCAO/**/~PEData.*
 PRODUCAO/**/~RtData.*
 PRODUCAO/**/TMP/
 PRODUCAO/**/tmp/
+# Índice de busca que o TIA Portal regrava sozinho (IM/SearchIndex de cada projeto; regenerado pelo TIA)
+PRODUCAO/**/IM/SearchIndex/
