@@ -110,10 +110,10 @@ IO_LINK	IOL_FTIT105_PQI	Byte	%IB236	en-US:FTIT105 (X0.2): PQI do mestre (bit 7 =
 IO_LINK	IOL_PTT105_PD0	DWord	%ID240	en-US:PTT105 pressão do TQ-01 (IO-Link X0.3): bytes 0-3; escala conforme IODD
 IO_LINK	IOL_PTT105_PD1	DWord	%ID244	en-US:PTT105 pressão do TQ-01 (X0.3): bytes 4-7 (reserva; conferir IODD)
 IO_LINK	IOL_PTT105_PQI	Byte	%IB248	en-US:PTT105 (X0.3): PQI do mestre (bit 7 = PD válido)
-IO_LINK	IOL_TE105B_CH1	Word	%IW260	en-US:Conversor IO-Link 2x0..10 V (X0.4) canal 1: TE-105b temperatura do reservatório (U1, R3; projeto elétrico folha 9). Conferir IODD e escala do conversor PT100
-IO_LINK	IOL_TE105A_CH2	Word	%IW262	en-US:Conversor IO-Link 2x0..10 V (X0.4) canal 2: TE-105a temperatura da água do TQ-02 (U2, R4; projeto elétrico folha 9). Conferir IODD e escala do conversor PT100
-IO_LINK	IOL_TT105_PD1	DWord	%ID264	en-US:Conversor IO-Link 2x0..10 V (X0.4): bytes 4-7 (estado/reserva; conferir IODD)
-IO_LINK	IOL_TT105_PQI	Byte	%IB268	en-US:Conversor 2x0..10 V (X0.4): PQI do mestre (bit 7 = PD válido)
+IO_LINK	IOL_TE105B_CH1	Word	%IW260	en-US:Conversor ifm DP3222 (X0.4) canal 1: TE-105b temperatura do reservatório (U1, R3; folha 9). Valor em mV (0..10000 = 0..10 V); escala %IB262 (0xFD = 10^-3), status IOL_TE105B_ST
+IO_LINK	IOL_TE105A_CH2	Word	%IW264	en-US:Conversor ifm DP3222 (X0.4) canal 2: TE-105a temperatura da água do TQ-02 (U2, R4; folha 9). Valor em mV (0..10000 = 0..10 V); escala %IB266 (0xFD = 10^-3), status IOL_TE105A_ST
+IO_LINK	IOL_TT105_PD1	DWord	%ID264	en-US:Conversor ifm DP3222 (X0.4): bytes 4-7 = canal 2 inteiro (valor %IW264, escala %IB266, status %IB267). Sem uso no programa: usar IOL_TE105A_CH2 e IOL_TE105A_ST
+IO_LINK	IOL_TT105_PQI	Byte	%IB268	en-US:Conversor ifm DP3222 (X0.4): PQI do mestre (bit 7 = PD válido). FC8: TT105_OK = PQI bit 7 e status dos dois canais = 0
 IO_LINK	IOL_TORRE_IN	DWord	%ID280	en-US:Torre ifm DV2520 (X0.5): sem dados de entrada (a DV2520 não tem entrada); não usar
 IO_LINK	IOL_TORRE_PQI	Byte	%IB288	en-US:Torre luminosa (X0.5): PQI do mestre (bit 7 = PD válido)
 IO_LINK	IOL_TORRE_OUT0	DWord	%QD280	en-US:Torre ifm DV2520 (X0.5, modo RGB): saídas bytes 0-3 = buzzer (sem uso, 0), segmento 5, 4, 3. Byte = aparência*16 + cor (FC5)
@@ -129,3 +129,5 @@ IO_LINK	IOL_AO2_FY105	Word	%QW342	en-US:Conversor IO-Link 4..20 mA (X0.8) AO2 ->
 IO_LINK	IOL_AO_OUT1	DWord	%QD344	en-US:Conversor IO-Link 4..20 mA (X0.8): saídas bytes 4-7 (reserva; conferir IODD)
 IO_LINK	IOL_AO_IN0	DWord	%ID340	en-US:Conversor IO-Link 4..20 mA (X0.8): entradas bytes 0-3 (estado, se houver; conferir IODD)
 IO_LINK	IOL_AO_PQI	Byte	%IB348	en-US:Conversor 4..20 mA (X0.8): PQI do mestre (bit 7 = PD válido)
+IO_LINK	IOL_TE105B_ST	Byte	%IB263	en-US:Conversor ifm DP3222 (X0.4) canal 1 (TE-105b): status do canal, 0 = medição OK (FC8: entra no TT105_OK)
+IO_LINK	IOL_TE105A_ST	Byte	%IB267	en-US:Conversor ifm DP3222 (X0.4) canal 2 (TE-105a): status do canal, 0 = medição OK (FC8: entra no TT105_OK)

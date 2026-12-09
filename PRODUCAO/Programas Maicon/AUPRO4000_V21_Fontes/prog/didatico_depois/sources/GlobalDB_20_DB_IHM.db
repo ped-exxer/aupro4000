@@ -17,6 +17,7 @@ NON_RETAIN
 //2026-12-05 (sequência da OP): Cmd ganhou os comandos de produção nos bits 1.4..1.7 (sobra da struct Cmd);
 //IOLink.TT105a/b renomeados para TE105b/TE105a como no P&ID (mesmos endereços: canal 1 = reservatório, canal 2 = TQ-02).
 //2026-12-05 (correções da revisão): Alarme ganhou 4 bits em 92.2..92.5 (sobra da struct Alarme): nenhum endereço muda.
+//2026-12-09 (TE-105a/b, conversor ifm DP3222 em X0.4): TT105_Raw_Max 27648 -> 10000 (o DP3222 entrega mV, 0..10000 = 0..10 V); só valores iniciais e comentários, nenhum endereço muda.
 //DB sem acesso otimizado e não retentivo: depois de desligar o CLP, tudo volta aos valores iniciais (comandos em 0).
    STRUCT 
       Cmd : Struct   // Comandos da IHM (1 = ligar). O CLP zera em emergência/intertravamento
@@ -146,10 +147,10 @@ NON_RETAIN
          PTT105_Raw_Max : Int;   // PROVISÓRIO - TODO confirmar modelo ifm/IODD: valor bruto no fim da faixa do PTT105
          PTT105_Min_bar : Real;   // Pressão PTT105 no início da faixa (bar)
          PTT105_Max_bar : Real;   // Pressão PTT105 no fim da faixa (bar)
-         TT105_Raw_Min : Int;   // PROVISÓRIO - TODO confirmar modelo ifm/IODD: valor bruto do conversor X0.4 (TE-105b canal 1, TE-105a canal 2) no início da faixa
-         TT105_Raw_Max : Int;   // PROVISÓRIO - TODO confirmar modelo ifm/IODD: valor bruto do conversor X0.4 no fim da faixa
-         TT105_Min_C : Real;   // Temperatura TE-105a/b no início da faixa (°C)
-         TT105_Max_C : Real;   // Temperatura TE-105a/b no fim da faixa (°C)
+         TT105_Raw_Min : Int;   // Valor bruto do conversor ifm DP3222 (X0.4, TE-105b canal 1, TE-105a canal 2) no início da faixa: 0 mV = 0 V
+         TT105_Raw_Max : Int;   // Valor bruto do DP3222 (X0.4) no fim da faixa: 10000 mV = 10 V (o DP3222 entrega mV, escala 10^-3 V)
+         TT105_Min_C : Real;   // Temperatura TE-105a/b em 0 V (°C). Provisório: faixa do transmissor a confirmar (hoje 0-10 V = 0-100 °C)
+         TT105_Max_C : Real;   // Temperatura TE-105a/b em 10 V (°C). Provisório: faixa do transmissor a confirmar (hoje 0-10 V = 0-100 °C)
       END_STRUCT;
       Energia : Struct   // Medidor de energia PM5340 (Modbus TCP, FB_PM5340_MODBUS / DB_PM5340). O CLP escreve
          V : Real;   // Tensão fase A-neutro (V) - reg. 3028
@@ -171,7 +172,7 @@ NON_RETAIN
          LT105_OK : Bool;   // 1 = PD do LT105 válido (PQI bit 7)
          FTIT105_OK : Bool;   // 1 = PD do FTIT105 válido (PQI bit 7)
          PTT105_OK : Bool;   // 1 = PD do PTT105 válido (PQI bit 7)
-         TT105_OK : Bool;   // 1 = PD do conversor X0.4 (TE-105a/b) válido (PQI bit 7)
+         TT105_OK : Bool;   // 1 = conversor DP3222 (X0.4, TE-105a/b) OK: PQI bit 7 e status dos dois canais = 0 (FC8)
       END_STRUCT;
    END_STRUCT;
 
@@ -196,7 +197,7 @@ BEGIN
    Param.PTT105_Raw_Max := 27648;
    Param.PTT105_Min_bar := -1.0;
    Param.PTT105_Max_bar := 6.0;
-   Param.TT105_Raw_Max := 27648;
+   Param.TT105_Raw_Max := 10000;
    Param.TT105_Max_C := 100.0;
 
 END_DATA_BLOCK

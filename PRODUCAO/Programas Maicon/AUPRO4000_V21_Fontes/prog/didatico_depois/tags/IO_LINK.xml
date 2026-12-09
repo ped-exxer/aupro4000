@@ -2,7 +2,7 @@
 <Document>
   <Engineering version="V21" />
   <DocumentInfo>
-    <Created>2026-12-09T18:58:20.3142342Z</Created>
+    <Created>2026-12-09T19:23:30.5448188Z</Created>
     <ExportSetting>WithDefaults</ExportSetting>
     <InstalledProducts>
       <Product>
@@ -293,7 +293,7 @@
               <MultilingualTextItem ID="24" CompositionName="Items">
                 <AttributeList>
                   <Culture>en-US</Culture>
-                  <Text>Conversor IO-Link 2x0..10 V (X0.4) canal 1: TE-105b temperatura do reservatório (U1, R3; projeto elétrico folha 9). Conferir IODD e escala do conversor PT100</Text>
+                  <Text>Conversor ifm DP3222 (X0.4) canal 1: TE-105b temperatura do reservatório (U1, R3; folha 9). Valor em mV (0..10000 = 0..10 V); escala %IB262 (0xFD = 10^-3), status IOL_TE105B_ST</Text>
                 </AttributeList>
               </MultilingualTextItem>
             </ObjectList>
@@ -306,7 +306,7 @@
           <ExternalAccessible>true</ExternalAccessible>
           <ExternalVisible>true</ExternalVisible>
           <ExternalWritable>true</ExternalWritable>
-          <LogicalAddress>%IW262</LogicalAddress>
+          <LogicalAddress>%IW264</LogicalAddress>
           <Name>IOL_TE105A_CH2</Name>
         </AttributeList>
         <ObjectList>
@@ -315,7 +315,7 @@
               <MultilingualTextItem ID="27" CompositionName="Items">
                 <AttributeList>
                   <Culture>en-US</Culture>
-                  <Text>Conversor IO-Link 2x0..10 V (X0.4) canal 2: TE-105a temperatura da água do TQ-02 (U2, R4; projeto elétrico folha 9). Conferir IODD e escala do conversor PT100</Text>
+                  <Text>Conversor ifm DP3222 (X0.4) canal 2: TE-105a temperatura da água do TQ-02 (U2, R4; folha 9). Valor em mV (0..10000 = 0..10 V); escala %IB266 (0xFD = 10^-3), status IOL_TE105A_ST</Text>
                 </AttributeList>
               </MultilingualTextItem>
             </ObjectList>
@@ -337,7 +337,7 @@
               <MultilingualTextItem ID="2A" CompositionName="Items">
                 <AttributeList>
                   <Culture>en-US</Culture>
-                  <Text>Conversor IO-Link 2x0..10 V (X0.4): bytes 4-7 (estado/reserva; conferir IODD)</Text>
+                  <Text>Conversor ifm DP3222 (X0.4): bytes 4-7 = canal 2 inteiro (valor %IW264, escala %IB266, status %IB267). Sem uso no programa: usar IOL_TE105A_CH2 e IOL_TE105A_ST</Text>
                 </AttributeList>
               </MultilingualTextItem>
             </ObjectList>
@@ -359,7 +359,7 @@
               <MultilingualTextItem ID="2D" CompositionName="Items">
                 <AttributeList>
                   <Culture>en-US</Culture>
-                  <Text>Conversor 2x0..10 V (X0.4): PQI do mestre (bit 7 = PD válido)</Text>
+                  <Text>Conversor ifm DP3222 (X0.4): PQI do mestre (bit 7 = PD válido). FC8: TT105_OK = PQI bit 7 e status dos dois canais = 0</Text>
                 </AttributeList>
               </MultilingualTextItem>
             </ObjectList>
@@ -690,6 +690,50 @@
                 <AttributeList>
                   <Culture>en-US</Culture>
                   <Text>Conversor 4..20 mA (X0.8): PQI do mestre (bit 7 = PD válido)</Text>
+                </AttributeList>
+              </MultilingualTextItem>
+            </ObjectList>
+          </MultilingualText>
+        </ObjectList>
+      </SW.Tags.PlcTag>
+      <SW.Tags.PlcTag ID="5B" CompositionName="Tags">
+        <AttributeList>
+          <DataTypeName>Byte</DataTypeName>
+          <ExternalAccessible>true</ExternalAccessible>
+          <ExternalVisible>true</ExternalVisible>
+          <ExternalWritable>true</ExternalWritable>
+          <LogicalAddress>%IB263</LogicalAddress>
+          <Name>IOL_TE105B_ST</Name>
+        </AttributeList>
+        <ObjectList>
+          <MultilingualText ID="5C" CompositionName="Comment">
+            <ObjectList>
+              <MultilingualTextItem ID="5D" CompositionName="Items">
+                <AttributeList>
+                  <Culture>en-US</Culture>
+                  <Text>Conversor ifm DP3222 (X0.4) canal 1 (TE-105b): status do canal, 0 = medição OK (FC8: entra no TT105_OK)</Text>
+                </AttributeList>
+              </MultilingualTextItem>
+            </ObjectList>
+          </MultilingualText>
+        </ObjectList>
+      </SW.Tags.PlcTag>
+      <SW.Tags.PlcTag ID="5E" CompositionName="Tags">
+        <AttributeList>
+          <DataTypeName>Byte</DataTypeName>
+          <ExternalAccessible>true</ExternalAccessible>
+          <ExternalVisible>true</ExternalVisible>
+          <ExternalWritable>true</ExternalWritable>
+          <LogicalAddress>%IB267</LogicalAddress>
+          <Name>IOL_TE105A_ST</Name>
+        </AttributeList>
+        <ObjectList>
+          <MultilingualText ID="5F" CompositionName="Comment">
+            <ObjectList>
+              <MultilingualTextItem ID="60" CompositionName="Items">
+                <AttributeList>
+                  <Culture>en-US</Culture>
+                  <Text>Conversor ifm DP3222 (X0.4) canal 2 (TE-105a): status do canal, 0 = medição OK (FC8: entra no TT105_OK)</Text>
                 </AttributeList>
               </MultilingualTextItem>
             </ObjectList>

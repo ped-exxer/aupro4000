@@ -2,7 +2,7 @@
 <Document>
   <Engineering version="V21" />
   <DocumentInfo>
-    <Created>2026-12-05T16:41:27.661748Z</Created>
+    <Created>2026-12-09T19:23:29.5526806Z</Created>
     <ExportSetting>WithDefaults</ExportSetting>
     <InstalledProducts>
       <Product>
@@ -1158,7 +1158,7 @@
                 <BooleanAttribute Name="SetPoint" SystemDefined="true">false</BooleanAttribute>
               </AttributeList>
               <Comment>
-                <MultiLanguageText Lang="en-US">Bit 0 = Conflito_PID_Bomba, 1 = Rearme_Seletora, 2 = tempo-limite de etapa, 3 = OP em pausa, 4 = instrumento ruim na OP, 5 = TQ-02 sem produto ao aguardar (DB_OP.Alarme), 6 = B1 sem girar, 7 = M1 sem girar, 8 = aquecedor manual desligado por tempo, 9 = temperatura máxima do aquecedor, 10 = aquecimento implausível, 11 = tempo máximo da OP</MultiLanguageText>
+                <MultiLanguageText Lang="en-US">Bit 0 = Conflito_PID_Bomba, 1 = Rearme_Seletora, 2 = tempo-limite de etapa, 3 = OP em pausa, 4 = instrumento ruim na OP, 5 = TQ-02 sem produto ao aguardar (DB_OP.Alarme), 6 = B1 sem girar, 7 = M1 sem girar, 8 = aquecedor manual desligado por tempo, 9 = temperatura máxima do aquecedor, 10 = aquecimento implausível, 11 = tempo máximo da OP, 12 = TQ-02 cheio pelo LIT-101 (DB_OP.Alarme.Nivel_Max_TQ02)</MultiLanguageText>
               </Comment>
             </Member>
             <Member Name="Param" Datatype="Struct" Remanence="NonRetain" Accessibility="Public">
@@ -1212,9 +1212,9 @@
                   <BooleanAttribute Name="SetPoint" SystemDefined="true">false</BooleanAttribute>
                 </AttributeList>
                 <Comment>
-                  <MultiLanguageText Lang="en-US">TODO conferir: offset do nível (unidade do VPT10_NIVEL) herdado da máquina antiga</MultiLanguageText>
+                  <MultiLanguageText Lang="en-US">Offset do nível LIT-101, na unidade do bruto do VPT10 (não confirmada, provável Pa). -161.157: calibração em campo 09/12/2026, reta por 2 pontos: 5 % (185,084) e 100 % (639,696, nível parado às 15:41; 100 % = 25 L exatos). O ponto de 50 % (407,711) lê ~51,5 %</MultiLanguageText>
                 </Comment>
-                <StartValue>-270.0</StartValue>
+                <StartValue>-161.157</StartValue>
               </Member>
               <Member Name="Nivel_Fator_L" Datatype="Real">
                 <AttributeList>
@@ -1224,9 +1224,9 @@
                   <BooleanAttribute Name="SetPoint" SystemDefined="true">false</BooleanAttribute>
                 </AttributeList>
                 <Comment>
-                  <MultiLanguageText Lang="en-US">TODO conferir: fator para litros herdado da máquina antiga</MultiLanguageText>
+                  <MultiLanguageText Lang="en-US">Fator para litros (L por unidade do bruto do VPT10). 0.0522424: calibração em campo 09/12/2026 (reta por 2 pontos 5 % e 100 % de 09/12 15:41, 100 % = 25 L). Corte da B1 em 25 L: DB_OP.Param.Nivel_Max_L (FC6)</MultiLanguageText>
                 </Comment>
-                <StartValue>0.046913</StartValue>
+                <StartValue>0.0522424</StartValue>
               </Member>
               <Member Name="FV105_Raw_0" Datatype="Int">
                 <AttributeList>
@@ -1399,7 +1399,7 @@
                   <BooleanAttribute Name="SetPoint" SystemDefined="true">false</BooleanAttribute>
                 </AttributeList>
                 <Comment>
-                  <MultiLanguageText Lang="en-US">PROVISÓRIO - TODO confirmar modelo ifm/IODD: valor bruto do conversor X0.4 (TE-105b canal 1, TE-105a canal 2) no início da faixa</MultiLanguageText>
+                  <MultiLanguageText Lang="en-US">Valor bruto do conversor ifm DP3222 (X0.4, TE-105b canal 1, TE-105a canal 2) no início da faixa: 0 mV = 0 V</MultiLanguageText>
                 </Comment>
               </Member>
               <Member Name="TT105_Raw_Max" Datatype="Int">
@@ -1410,9 +1410,9 @@
                   <BooleanAttribute Name="SetPoint" SystemDefined="true">false</BooleanAttribute>
                 </AttributeList>
                 <Comment>
-                  <MultiLanguageText Lang="en-US">PROVISÓRIO - TODO confirmar modelo ifm/IODD: valor bruto do conversor X0.4 no fim da faixa</MultiLanguageText>
+                  <MultiLanguageText Lang="en-US">Valor bruto do DP3222 (X0.4) no fim da faixa: 10000 mV = 10 V (o DP3222 entrega mV, escala 10^-3 V)</MultiLanguageText>
                 </Comment>
-                <StartValue>27648</StartValue>
+                <StartValue>10000</StartValue>
               </Member>
               <Member Name="TT105_Min_C" Datatype="Real">
                 <AttributeList>
@@ -1422,7 +1422,7 @@
                   <BooleanAttribute Name="SetPoint" SystemDefined="true">false</BooleanAttribute>
                 </AttributeList>
                 <Comment>
-                  <MultiLanguageText Lang="en-US">Temperatura TE-105a/b no início da faixa (°C)</MultiLanguageText>
+                  <MultiLanguageText Lang="en-US">Temperatura TE-105a/b em 0 V (°C). Provisório: faixa do transmissor a confirmar (hoje 0-10 V = 0-100 °C)</MultiLanguageText>
                 </Comment>
               </Member>
               <Member Name="TT105_Max_C" Datatype="Real">
@@ -1433,7 +1433,7 @@
                   <BooleanAttribute Name="SetPoint" SystemDefined="true">false</BooleanAttribute>
                 </AttributeList>
                 <Comment>
-                  <MultiLanguageText Lang="en-US">Temperatura TE-105a/b no fim da faixa (°C)</MultiLanguageText>
+                  <MultiLanguageText Lang="en-US">Temperatura TE-105a/b em 10 V (°C). Provisório: faixa do transmissor a confirmar (hoje 0-10 V = 0-100 °C)</MultiLanguageText>
                 </Comment>
                 <StartValue>100.0</StartValue>
               </Member>
@@ -1654,7 +1654,7 @@
                   <BooleanAttribute Name="SetPoint" SystemDefined="true">false</BooleanAttribute>
                 </AttributeList>
                 <Comment>
-                  <MultiLanguageText Lang="en-US">1 = PD do conversor X0.4 (TE-105a/b) válido (PQI bit 7)</MultiLanguageText>
+                  <MultiLanguageText Lang="en-US">1 = conversor DP3222 (X0.4, TE-105a/b) OK: PQI bit 7 e status dos dois canais = 0 (FC8)</MultiLanguageText>
                 </Comment>
               </Member>
             </Member>
@@ -1687,6 +1687,7 @@ Membros novos sempre no FIM do DB (ou em bits que sobravam de uma struct), para 
 2026-12-05 (sequência da OP): Cmd ganhou os comandos de produção nos bits 1.4..1.7 (sobra da struct Cmd);
 IOLink.TT105a/b renomeados para TE105b/TE105a como no P&amp;ID (mesmos endereços: canal 1 = reservatório, canal 2 = TQ-02).
 2026-12-05 (correções da revisão): Alarme ganhou 4 bits em 92.2..92.5 (sobra da struct Alarme): nenhum endereço muda.
+2026-12-09 (TE-105a/b, conversor ifm DP3222 em X0.4): TT105_Raw_Max 27648 -&gt; 10000 (o DP3222 entrega mV, 0..10000 = 0..10 V); só valores iniciais e comentários, nenhum endereço muda.
 DB sem acesso otimizado e não retentivo: depois de desligar o CLP, tudo volta aos valores iniciais (comandos em 0).</Text>
             </AttributeList>
           </MultilingualTextItem>

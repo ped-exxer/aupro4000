@@ -319,10 +319,12 @@ partial class Program
         add("IOL_PTT105_PD1", "DWord", 'I', "D", s3, 4, "PTT105 pressão do TQ-01 (X0.3): bytes 4-7 (reserva; conferir IODD)");
         add("IOL_PTT105_PQI", "Byte", 'I', "B", s3, 8, "PTT105 (X0.3): PQI do mestre (bit 7 = PD válido)");
         int s4 = start(PI(4), AddressIoType.Input);
-        add("IOL_TT105A_CH1", "Word", 'I', "W", s4, 0, "Conversor IO-Link 2x0..10 V (X0.4) canal 1: TT105a / R3 temp. reservatório via U1; conferir IODD e escala do conversor PT100");
-        add("IOL_TT105B_CH2", "Word", 'I', "W", s4, 2, "Conversor IO-Link 2x0..10 V (X0.4) canal 2: TT105b / R4 temp. TQ2 via U2; conferir IODD e escala do conversor PT100");
-        add("IOL_TT105_PD1", "DWord", 'I', "D", s4, 4, "Conversor IO-Link 2x0..10 V (X0.4): bytes 4-7 (estado/reserva; conferir IODD)");
-        add("IOL_TT105_PQI", "Byte", 'I', "B", s4, 8, "Conversor 2x0..10 V (X0.4): PQI do mestre (bit 7 = PD válido)");
+        add("IOL_TE105B_CH1", "Word", 'I', "W", s4, 0, "Conversor ifm DP3222 (X0.4) canal 1: TE-105b temperatura do reservatório (U1, R3; folha 9). Valor em mV (0..10000 = 0..10 V); escala %IB262 (0xFD = 10^-3), status IOL_TE105B_ST");
+        add("IOL_TE105B_ST", "Byte", 'I', "B", s4, 3, "Conversor ifm DP3222 (X0.4) canal 1 (TE-105b): status do canal, 0 = medição OK (FC8: entra no TT105_OK)");
+        add("IOL_TE105A_CH2", "Word", 'I', "W", s4, 4, "Conversor ifm DP3222 (X0.4) canal 2: TE-105a temperatura da água do TQ-02 (U2, R4; folha 9). Valor em mV (0..10000 = 0..10 V); escala %IB266 (0xFD = 10^-3), status IOL_TE105A_ST");
+        add("IOL_TE105A_ST", "Byte", 'I', "B", s4, 7, "Conversor ifm DP3222 (X0.4) canal 2 (TE-105a): status do canal, 0 = medição OK (FC8: entra no TT105_OK)");
+        add("IOL_TT105_PD1", "DWord", 'I', "D", s4, 4, "Conversor ifm DP3222 (X0.4): bytes 4-7 = canal 2 inteiro (valor %IW264, escala %IB266, status %IB267). Sem uso no programa: usar IOL_TE105A_CH2 e IOL_TE105A_ST");
+        add("IOL_TT105_PQI", "Byte", 'I', "B", s4, 8, "Conversor ifm DP3222 (X0.4): PQI do mestre (bit 7 = PD válido). FC8: TT105_OK = PQI bit 7 e status dos dois canais = 0");
         int s5i = start(PI(5), AddressIoType.Input), s5o = start(PI(5), AddressIoType.Output);
         add("IOL_TORRE_IN", "DWord", 'I', "D", s5i, 0, "Torre luminosa 5 segmentos IO-Link (X0.5): entradas bytes 0-3 (se houver; conferir IODD)");
         add("IOL_TORRE_PQI", "Byte", 'I', "B", s5i, 8, "Torre luminosa (X0.5): PQI do mestre (bit 7 = PD válido)");

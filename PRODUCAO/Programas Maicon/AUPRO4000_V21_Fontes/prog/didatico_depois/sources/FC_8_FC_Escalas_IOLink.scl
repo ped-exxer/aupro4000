@@ -3,7 +3,7 @@ TITLE = Escala provisória dos instrumentos IO-Link (AL1306)
 { S7_Optimized_Access := 'TRUE' }
 AUTHOR : Exxer
 FAMILY : AUPRO
-VERSION : 0.2
+VERSION : 0.3
 //Converte o valor bruto dos instrumentos IO-Link (mestre AL1306) para unidade de engenharia e grava no DB_IHM.IOLink.
 //PROVISÓRIO - TODO confirmar modelo ifm/IODD de cada instrumento.
 //Premissa (formato comum ifm): o valor de processo é um inteiro de 16 bits com sinal na 1ª palavra do PD
@@ -13,6 +13,10 @@ VERSION : 0.2
 //Com o PD inválido, o valor escalado continua sendo calculado: conferir o *_OK.
 //Temperaturas (projeto elétrico folha 9, conversor X0.4): canal 1 (U1, R3) = TE-105b reservatório;
 //canal 2 (U2, R4) = TE-105a água do TQ-02. Nomes como no P&ID (até 2026-12-05 eram TT105a/TT105b, trocados).
+//Conversor X0.4 = ifm DP3222 (2 entradas analógicas, leitura em campo 09/12/2026). PD de entrada, 8 bytes, 4 por canal:
+//[valor 16 bits com sinal][escala: 0xFD = 10^-3][status: 0 = OK]. O valor vem em mV (0..10000 = 0..10 V).
+//Canal 1: %IW260 valor, %IB262 escala, %IB263 status; canal 2: %IW264 valor, %IB266 escala, %IB267 status; PQI %IB268.
+//Faixa do transmissor de temperatura PROVISÓRIA (a confirmar): 0-10 V = 0-100 °C (DB_IHM.Param.TT105_*).
    VAR_TEMP 
       palavraAlta : Word;   // Bits 31..16 do DWord de dados de processo (onde está o valor)
       valorBruto : Int;   // Valor bruto do instrumento (16 bits com sinal)
@@ -50,19 +54,23 @@ BEGIN
 	 "DB_IHM".IOLink.PTT105_OK := "IOL_PTT105_PQI".%X7;
 	
 	 // ===== 4. TE-105b / TE-105a - temperaturas pelo conversor IO-Link (X0.4), °C =====
-	 // TODO confirmar modelo ifm/IODD do conversor e a escala dos conversores PT100 (U1, U2)
-	 // Canal 1 = TE-105b, temperatura do reservatório: o valor já é uma palavra (Word)
+	 // Conversor ifm DP3222: por canal, 4 bytes = [valor em mV, 16 bits][escala 0xFD = 10^-3 (mV -> V)][status, 0 = OK].
+	 // O FC usa o valor em mV direto: Param.TT105_Raw_Min/Max = 0/10000 mV -> TT105_Min_C/Max_C (provisório 0..100 °C).
+	 // Ex.: 2980 mV -> 2,98 V -> 29,8 °C. A faixa do transmissor (U1, U2) ainda está a confirmar.
+	 // Canal 1 = TE-105b, temperatura do reservatório: valor em %IW260 (escala %IB262, status %IB263)
 	 #valorBruto := WORD_TO_INT("IOL_TE105B_CH1");
 	 #valorNormalizado := NORM_X(MIN := "DB_IHM".Param.TT105_Raw_Min, VALUE := #valorBruto, MAX := "DB_IHM".Param.TT105_Raw_Max);
 	 "DB_IHM".IOLink.TE105b_Temp_C := SCALE_X(MIN := "DB_IHM".Param.TT105_Min_C, VALUE := #valorNormalizado, MAX := "DB_IHM".Param.TT105_Max_C);
 	
-	 // Canal 2 = TE-105a, temperatura da água do TQ-02: mesma escala do canal 1
+	 // Canal 2 = TE-105a, temperatura da água do TQ-02: valor em %IW264 (escala %IB266, status %IB267), mesma escala do canal 1
 	 #valorBruto := WORD_TO_INT("IOL_TE105A_CH2");
 	 #valorNormalizado := NORM_X(MIN := "DB_IHM".Param.TT105_Raw_Min, VALUE := #valorBruto, MAX := "DB_IHM".Param.TT105_Raw_Max);
 	 "DB_IHM".IOLink.TE105a_Temp_C := SCALE_X(MIN := "DB_IHM".Param.TT105_Min_C, VALUE := #valorNormalizado, MAX := "DB_IHM".Param.TT105_Max_C);
 	
-	 // Um único PQI para o conversor (os dois canais)
-	 "DB_IHM".IOLink.TT105_OK := "IOL_TT105_PQI".%X7;
+	 // Validade: um único PQI para o conversor (bit 7 = PD válido) E o status de cada canal = 0 (0 = medição OK).
+	 // O DB_IHM tem só um TT105_OK para os dois canais: fica 1 só se a porta e os dois canais estiverem OK.
+	 // Com TT105_OK = 0 as temperaturas continuam sendo calculadas: conferir o TT105_OK.
+	 "DB_IHM".IOLink.TT105_OK := "IOL_TT105_PQI".%X7 AND ("IOL_TE105B_ST" = 0) AND ("IOL_TE105A_ST" = 0);
 	
 END_FUNCTION
 

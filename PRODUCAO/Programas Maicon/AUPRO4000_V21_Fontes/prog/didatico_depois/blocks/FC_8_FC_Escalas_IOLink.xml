@@ -2,7 +2,7 @@
 <Document>
   <Engineering version="V21" />
   <DocumentInfo>
-    <Created>2026-12-05T16:41:27.1784907Z</Created>
+    <Created>2026-12-09T19:23:29.6641776Z</Created>
     <ExportSetting>WithDefaults</ExportSetting>
     <InstalledProducts>
       <Product>
@@ -37,7 +37,7 @@
       <HeaderAuthor>Exxer</HeaderAuthor>
       <HeaderFamily>AUPRO</HeaderFamily>
       <HeaderName />
-      <HeaderVersion>0.2</HeaderVersion>
+      <HeaderVersion>0.3</HeaderVersion>
       <Interface>
         <Sections xmlns="http://www.siemens.com/automation/Openness/SW/Interface/v5">
           <Section Name="Input" />
@@ -90,7 +90,11 @@ do DB_IHM.Param (valores brutos padrão 0..27648 escolhidos só para ter um pont
 Validade: bit 7 do PQI do mestre AL1306 (1 = dados de processo válidos) -&gt; DB_IHM.IOLink.*_OK.
 Com o PD inválido, o valor escalado continua sendo calculado: conferir o *_OK.
 Temperaturas (projeto elétrico folha 9, conversor X0.4): canal 1 (U1, R3) = TE-105b reservatório;
-canal 2 (U2, R4) = TE-105a água do TQ-02. Nomes como no P&amp;ID (até 2026-12-05 eram TT105a/TT105b, trocados).</Text>
+canal 2 (U2, R4) = TE-105a água do TQ-02. Nomes como no P&amp;ID (até 2026-12-05 eram TT105a/TT105b, trocados).
+Conversor X0.4 = ifm DP3222 (2 entradas analógicas, leitura em campo 09/12/2026). PD de entrada, 8 bytes, 4 por canal:
+[valor 16 bits com sinal][escala: 0xFD = 10^-3][status: 0 = OK]. O valor vem em mV (0..10000 = 0..10 V).
+Canal 1: %IW260 valor, %IB262 escala, %IB263 status; canal 2: %IW264 valor, %IB266 escala, %IB267 status; PQI %IB268.
+Faixa do transmissor de temperatura PROVISÓRIA (a confirmar): 0-10 V = 0-100 °C (DB_IHM.Param.TT105_*).</Text>
             </AttributeList>
           </MultilingualTextItem>
         </ObjectList>
@@ -845,366 +849,426 @@ canal 2 (U2, R4) = TE-105a água do TQ-02. Nomes como no P&amp;ID (até 2026-12-
               <NewLine Num="1" UId="598" />
               <Blank Num="1" UId="599" />
               <LineComment Inserted="false" NoClosingBracket="false" UId="600">
-                <Text UId="601"> TODO confirmar modelo ifm/IODD do conversor e a escala dos conversores PT100 (U1, U2)</Text>
+                <Text UId="601"> Conversor ifm DP3222: por canal, 4 bytes = [valor em mV, 16 bits][escala 0xFD = 10^-3 (mV -&gt; V)][status, 0 = OK].</Text>
               </LineComment>
               <NewLine Num="1" UId="602" />
               <Blank Num="1" UId="603" />
               <LineComment Inserted="false" NoClosingBracket="false" UId="604">
-                <Text UId="605"> Canal 1 = TE-105b, temperatura do reservatório: o valor já é uma palavra (Word)</Text>
+                <Text UId="605"> O FC usa o valor em mV direto: Param.TT105_Raw_Min/Max = 0/10000 mV -&gt; TT105_Min_C/Max_C (provisório 0..100 °C).</Text>
               </LineComment>
               <NewLine Num="1" UId="606" />
               <Blank Num="1" UId="607" />
-              <Access Scope="LocalVariable" UId="608">
-                <Symbol UId="609">
-                  <Component Name="valorBruto" UId="610" />
-                </Symbol>
-              </Access>
+              <LineComment Inserted="false" NoClosingBracket="false" UId="608">
+                <Text UId="609"> Ex.: 2980 mV -&gt; 2,98 V -&gt; 29,8 °C. A faixa do transmissor (U1, U2) ainda está a confirmar.</Text>
+              </LineComment>
+              <NewLine Num="1" UId="610" />
               <Blank Num="1" UId="611" />
-              <Token Text=":=" UId="612" />
-              <Blank Num="1" UId="613" />
-              <Access Scope="Call" UId="614">
-                <Instruction Name="WORD_TO_INT" UId="615">
-                  <Token Text="(" UId="616" />
-                  <NamelessParameter UId="617">
-                    <Access Scope="GlobalVariable" UId="618">
-                      <Symbol UId="619">
-                        <Component Name="IOL_TE105B_CH1" UId="620">
-                          <BooleanAttribute Name="HasQuotes" UId="621">true</BooleanAttribute>
+              <LineComment Inserted="false" NoClosingBracket="false" UId="612">
+                <Text UId="613"> Canal 1 = TE-105b, temperatura do reservatório: valor em %IW260 (escala %IB262, status %IB263)</Text>
+              </LineComment>
+              <NewLine Num="1" UId="614" />
+              <Blank Num="1" UId="615" />
+              <Access Scope="LocalVariable" UId="616">
+                <Symbol UId="617">
+                  <Component Name="valorBruto" UId="618" />
+                </Symbol>
+              </Access>
+              <Blank Num="1" UId="619" />
+              <Token Text=":=" UId="620" />
+              <Blank Num="1" UId="621" />
+              <Access Scope="Call" UId="622">
+                <Instruction Name="WORD_TO_INT" UId="623">
+                  <Token Text="(" UId="624" />
+                  <NamelessParameter UId="625">
+                    <Access Scope="GlobalVariable" UId="626">
+                      <Symbol UId="627">
+                        <Component Name="IOL_TE105B_CH1" UId="628">
+                          <BooleanAttribute Name="HasQuotes" UId="629">true</BooleanAttribute>
                         </Component>
                       </Symbol>
                     </Access>
                   </NamelessParameter>
-                  <Token Text=")" UId="623" />
+                  <Token Text=")" UId="631" />
                 </Instruction>
               </Access>
-              <Token Text=";" UId="624" />
-              <NewLine Num="1" UId="625" />
-              <Blank Num="1" UId="626" />
-              <Access Scope="LocalVariable" UId="627">
-                <Symbol UId="628">
-                  <Component Name="valorNormalizado" UId="629" />
+              <Token Text=";" UId="632" />
+              <NewLine Num="1" UId="633" />
+              <Blank Num="1" UId="634" />
+              <Access Scope="LocalVariable" UId="635">
+                <Symbol UId="636">
+                  <Component Name="valorNormalizado" UId="637" />
                 </Symbol>
               </Access>
-              <Blank Num="1" UId="630" />
-              <Token Text=":=" UId="631" />
-              <Blank Num="1" UId="632" />
-              <Access Scope="Call" UId="633">
-                <Instruction Name="NORM_X" UId="634">
-                  <Token Text="(" UId="635" />
-                  <Parameter Name="MIN" UId="636">
-                    <Blank Num="1" UId="637" />
-                    <Token Text=":=" UId="638" />
-                    <Blank Num="1" UId="639" />
-                    <Access Scope="GlobalVariable" UId="640">
-                      <Symbol UId="641">
-                        <Component Name="DB_IHM" UId="642">
-                          <BooleanAttribute Name="HasQuotes" UId="643">true</BooleanAttribute>
+              <Blank Num="1" UId="638" />
+              <Token Text=":=" UId="639" />
+              <Blank Num="1" UId="640" />
+              <Access Scope="Call" UId="641">
+                <Instruction Name="NORM_X" UId="642">
+                  <Token Text="(" UId="643" />
+                  <Parameter Name="MIN" UId="644">
+                    <Blank Num="1" UId="645" />
+                    <Token Text=":=" UId="646" />
+                    <Blank Num="1" UId="647" />
+                    <Access Scope="GlobalVariable" UId="648">
+                      <Symbol UId="649">
+                        <Component Name="DB_IHM" UId="650">
+                          <BooleanAttribute Name="HasQuotes" UId="651">true</BooleanAttribute>
                         </Component>
-                        <Token Text="." UId="644" />
-                        <Component Name="Param" UId="645" />
-                        <Token Text="." UId="646" />
-                        <Component Name="TT105_Raw_Min" UId="647" />
+                        <Token Text="." UId="652" />
+                        <Component Name="Param" UId="653" />
+                        <Token Text="." UId="654" />
+                        <Component Name="TT105_Raw_Min" UId="655" />
                       </Symbol>
                     </Access>
                   </Parameter>
-                  <Token Text="," UId="648" />
-                  <Blank Num="1" UId="649" />
-                  <Parameter Name="VALUE" UId="650">
-                    <Blank Num="1" UId="651" />
-                    <Token Text=":=" UId="652" />
-                    <Blank Num="1" UId="653" />
-                    <Access Scope="LocalVariable" UId="654">
-                      <Symbol UId="655">
-                        <Component Name="valorBruto" UId="656" />
+                  <Token Text="," UId="656" />
+                  <Blank Num="1" UId="657" />
+                  <Parameter Name="VALUE" UId="658">
+                    <Blank Num="1" UId="659" />
+                    <Token Text=":=" UId="660" />
+                    <Blank Num="1" UId="661" />
+                    <Access Scope="LocalVariable" UId="662">
+                      <Symbol UId="663">
+                        <Component Name="valorBruto" UId="664" />
                       </Symbol>
                     </Access>
                   </Parameter>
-                  <Token Text="," UId="657" />
-                  <Blank Num="1" UId="658" />
-                  <Parameter Name="MAX" UId="659">
-                    <Blank Num="1" UId="660" />
-                    <Token Text=":=" UId="661" />
-                    <Blank Num="1" UId="662" />
-                    <Access Scope="GlobalVariable" UId="663">
-                      <Symbol UId="664">
-                        <Component Name="DB_IHM" UId="665">
-                          <BooleanAttribute Name="HasQuotes" UId="666">true</BooleanAttribute>
+                  <Token Text="," UId="665" />
+                  <Blank Num="1" UId="666" />
+                  <Parameter Name="MAX" UId="667">
+                    <Blank Num="1" UId="668" />
+                    <Token Text=":=" UId="669" />
+                    <Blank Num="1" UId="670" />
+                    <Access Scope="GlobalVariable" UId="671">
+                      <Symbol UId="672">
+                        <Component Name="DB_IHM" UId="673">
+                          <BooleanAttribute Name="HasQuotes" UId="674">true</BooleanAttribute>
                         </Component>
-                        <Token Text="." UId="667" />
-                        <Component Name="Param" UId="668" />
-                        <Token Text="." UId="669" />
-                        <Component Name="TT105_Raw_Max" UId="670" />
+                        <Token Text="." UId="675" />
+                        <Component Name="Param" UId="676" />
+                        <Token Text="." UId="677" />
+                        <Component Name="TT105_Raw_Max" UId="678" />
                       </Symbol>
                     </Access>
                   </Parameter>
-                  <Token Text=")" UId="672" />
+                  <Token Text=")" UId="680" />
                 </Instruction>
               </Access>
-              <Token Text=";" UId="673" />
-              <NewLine Num="1" UId="674" />
-              <Blank Num="1" UId="675" />
-              <Access Scope="GlobalVariable" UId="676">
-                <Symbol UId="677">
-                  <Component Name="DB_IHM" UId="678">
-                    <BooleanAttribute Name="HasQuotes" UId="679">true</BooleanAttribute>
+              <Token Text=";" UId="681" />
+              <NewLine Num="1" UId="682" />
+              <Blank Num="1" UId="683" />
+              <Access Scope="GlobalVariable" UId="684">
+                <Symbol UId="685">
+                  <Component Name="DB_IHM" UId="686">
+                    <BooleanAttribute Name="HasQuotes" UId="687">true</BooleanAttribute>
                   </Component>
-                  <Token Text="." UId="680" />
-                  <Component Name="IOLink" UId="681" />
-                  <Token Text="." UId="682" />
-                  <Component Name="TE105b_Temp_C" UId="683" />
+                  <Token Text="." UId="688" />
+                  <Component Name="IOLink" UId="689" />
+                  <Token Text="." UId="690" />
+                  <Component Name="TE105b_Temp_C" UId="691" />
                 </Symbol>
               </Access>
-              <Blank Num="1" UId="684" />
-              <Token Text=":=" UId="685" />
-              <Blank Num="1" UId="686" />
-              <Access Scope="Call" UId="687">
-                <Instruction Name="SCALE_X" UId="688">
-                  <Token Text="(" UId="689" />
-                  <Parameter Name="MIN" UId="690">
-                    <Blank Num="1" UId="691" />
-                    <Token Text=":=" UId="692" />
-                    <Blank Num="1" UId="693" />
-                    <Access Scope="GlobalVariable" UId="694">
-                      <Symbol UId="695">
-                        <Component Name="DB_IHM" UId="696">
-                          <BooleanAttribute Name="HasQuotes" UId="697">true</BooleanAttribute>
+              <Blank Num="1" UId="692" />
+              <Token Text=":=" UId="693" />
+              <Blank Num="1" UId="694" />
+              <Access Scope="Call" UId="695">
+                <Instruction Name="SCALE_X" UId="696">
+                  <Token Text="(" UId="697" />
+                  <Parameter Name="MIN" UId="698">
+                    <Blank Num="1" UId="699" />
+                    <Token Text=":=" UId="700" />
+                    <Blank Num="1" UId="701" />
+                    <Access Scope="GlobalVariable" UId="702">
+                      <Symbol UId="703">
+                        <Component Name="DB_IHM" UId="704">
+                          <BooleanAttribute Name="HasQuotes" UId="705">true</BooleanAttribute>
                         </Component>
-                        <Token Text="." UId="698" />
-                        <Component Name="Param" UId="699" />
-                        <Token Text="." UId="700" />
-                        <Component Name="TT105_Min_C" UId="701" />
+                        <Token Text="." UId="706" />
+                        <Component Name="Param" UId="707" />
+                        <Token Text="." UId="708" />
+                        <Component Name="TT105_Min_C" UId="709" />
                       </Symbol>
                     </Access>
                   </Parameter>
-                  <Token Text="," UId="702" />
-                  <Blank Num="1" UId="703" />
-                  <Parameter Name="VALUE" UId="704">
-                    <Blank Num="1" UId="705" />
-                    <Token Text=":=" UId="706" />
-                    <Blank Num="1" UId="707" />
-                    <Access Scope="LocalVariable" UId="708">
-                      <Symbol UId="709">
-                        <Component Name="valorNormalizado" UId="710" />
+                  <Token Text="," UId="710" />
+                  <Blank Num="1" UId="711" />
+                  <Parameter Name="VALUE" UId="712">
+                    <Blank Num="1" UId="713" />
+                    <Token Text=":=" UId="714" />
+                    <Blank Num="1" UId="715" />
+                    <Access Scope="LocalVariable" UId="716">
+                      <Symbol UId="717">
+                        <Component Name="valorNormalizado" UId="718" />
                       </Symbol>
                     </Access>
                   </Parameter>
-                  <Token Text="," UId="711" />
-                  <Blank Num="1" UId="712" />
-                  <Parameter Name="MAX" UId="713">
-                    <Blank Num="1" UId="714" />
-                    <Token Text=":=" UId="715" />
-                    <Blank Num="1" UId="716" />
-                    <Access Scope="GlobalVariable" UId="717">
-                      <Symbol UId="718">
-                        <Component Name="DB_IHM" UId="719">
-                          <BooleanAttribute Name="HasQuotes" UId="720">true</BooleanAttribute>
+                  <Token Text="," UId="719" />
+                  <Blank Num="1" UId="720" />
+                  <Parameter Name="MAX" UId="721">
+                    <Blank Num="1" UId="722" />
+                    <Token Text=":=" UId="723" />
+                    <Blank Num="1" UId="724" />
+                    <Access Scope="GlobalVariable" UId="725">
+                      <Symbol UId="726">
+                        <Component Name="DB_IHM" UId="727">
+                          <BooleanAttribute Name="HasQuotes" UId="728">true</BooleanAttribute>
                         </Component>
-                        <Token Text="." UId="721" />
-                        <Component Name="Param" UId="722" />
-                        <Token Text="." UId="723" />
-                        <Component Name="TT105_Max_C" UId="724" />
+                        <Token Text="." UId="729" />
+                        <Component Name="Param" UId="730" />
+                        <Token Text="." UId="731" />
+                        <Component Name="TT105_Max_C" UId="732" />
                       </Symbol>
                     </Access>
                   </Parameter>
-                  <Token Text=")" UId="726" />
+                  <Token Text=")" UId="734" />
                 </Instruction>
               </Access>
-              <Token Text=";" UId="727" />
-              <NewLine Num="2" UId="728" />
-              <Blank Num="1" UId="729" />
-              <LineComment Inserted="false" NoClosingBracket="false" UId="730">
-                <Text UId="731"> Canal 2 = TE-105a, temperatura da água do TQ-02: mesma escala do canal 1</Text>
-              </LineComment>
-              <NewLine Num="1" UId="732" />
-              <Blank Num="1" UId="733" />
-              <Access Scope="LocalVariable" UId="734">
-                <Symbol UId="735">
-                  <Component Name="valorBruto" UId="736" />
-                </Symbol>
-              </Access>
+              <Token Text=";" UId="735" />
+              <NewLine Num="2" UId="736" />
               <Blank Num="1" UId="737" />
-              <Token Text=":=" UId="738" />
-              <Blank Num="1" UId="739" />
-              <Access Scope="Call" UId="740">
-                <Instruction Name="WORD_TO_INT" UId="741">
-                  <Token Text="(" UId="742" />
-                  <NamelessParameter UId="743">
-                    <Access Scope="GlobalVariable" UId="744">
-                      <Symbol UId="745">
-                        <Component Name="IOL_TE105A_CH2" UId="746">
-                          <BooleanAttribute Name="HasQuotes" UId="747">true</BooleanAttribute>
+              <LineComment Inserted="false" NoClosingBracket="false" UId="738">
+                <Text UId="739"> Canal 2 = TE-105a, temperatura da água do TQ-02: valor em %IW264 (escala %IB266, status %IB267), mesma escala do canal 1</Text>
+              </LineComment>
+              <NewLine Num="1" UId="740" />
+              <Blank Num="1" UId="741" />
+              <Access Scope="LocalVariable" UId="742">
+                <Symbol UId="743">
+                  <Component Name="valorBruto" UId="744" />
+                </Symbol>
+              </Access>
+              <Blank Num="1" UId="745" />
+              <Token Text=":=" UId="746" />
+              <Blank Num="1" UId="747" />
+              <Access Scope="Call" UId="748">
+                <Instruction Name="WORD_TO_INT" UId="749">
+                  <Token Text="(" UId="750" />
+                  <NamelessParameter UId="751">
+                    <Access Scope="GlobalVariable" UId="752">
+                      <Symbol UId="753">
+                        <Component Name="IOL_TE105A_CH2" UId="754">
+                          <BooleanAttribute Name="HasQuotes" UId="755">true</BooleanAttribute>
                         </Component>
                       </Symbol>
                     </Access>
                   </NamelessParameter>
-                  <Token Text=")" UId="749" />
+                  <Token Text=")" UId="757" />
                 </Instruction>
               </Access>
-              <Token Text=";" UId="750" />
-              <NewLine Num="1" UId="751" />
-              <Blank Num="1" UId="752" />
-              <Access Scope="LocalVariable" UId="753">
-                <Symbol UId="754">
-                  <Component Name="valorNormalizado" UId="755" />
+              <Token Text=";" UId="758" />
+              <NewLine Num="1" UId="759" />
+              <Blank Num="1" UId="760" />
+              <Access Scope="LocalVariable" UId="761">
+                <Symbol UId="762">
+                  <Component Name="valorNormalizado" UId="763" />
                 </Symbol>
               </Access>
-              <Blank Num="1" UId="756" />
-              <Token Text=":=" UId="757" />
-              <Blank Num="1" UId="758" />
-              <Access Scope="Call" UId="759">
-                <Instruction Name="NORM_X" UId="760">
-                  <Token Text="(" UId="761" />
-                  <Parameter Name="MIN" UId="762">
-                    <Blank Num="1" UId="763" />
-                    <Token Text=":=" UId="764" />
-                    <Blank Num="1" UId="765" />
-                    <Access Scope="GlobalVariable" UId="766">
-                      <Symbol UId="767">
-                        <Component Name="DB_IHM" UId="768">
-                          <BooleanAttribute Name="HasQuotes" UId="769">true</BooleanAttribute>
+              <Blank Num="1" UId="764" />
+              <Token Text=":=" UId="765" />
+              <Blank Num="1" UId="766" />
+              <Access Scope="Call" UId="767">
+                <Instruction Name="NORM_X" UId="768">
+                  <Token Text="(" UId="769" />
+                  <Parameter Name="MIN" UId="770">
+                    <Blank Num="1" UId="771" />
+                    <Token Text=":=" UId="772" />
+                    <Blank Num="1" UId="773" />
+                    <Access Scope="GlobalVariable" UId="774">
+                      <Symbol UId="775">
+                        <Component Name="DB_IHM" UId="776">
+                          <BooleanAttribute Name="HasQuotes" UId="777">true</BooleanAttribute>
                         </Component>
-                        <Token Text="." UId="770" />
-                        <Component Name="Param" UId="771" />
-                        <Token Text="." UId="772" />
-                        <Component Name="TT105_Raw_Min" UId="773" />
+                        <Token Text="." UId="778" />
+                        <Component Name="Param" UId="779" />
+                        <Token Text="." UId="780" />
+                        <Component Name="TT105_Raw_Min" UId="781" />
                       </Symbol>
                     </Access>
                   </Parameter>
-                  <Token Text="," UId="774" />
-                  <Blank Num="1" UId="775" />
-                  <Parameter Name="VALUE" UId="776">
-                    <Blank Num="1" UId="777" />
-                    <Token Text=":=" UId="778" />
-                    <Blank Num="1" UId="779" />
-                    <Access Scope="LocalVariable" UId="780">
-                      <Symbol UId="781">
-                        <Component Name="valorBruto" UId="782" />
+                  <Token Text="," UId="782" />
+                  <Blank Num="1" UId="783" />
+                  <Parameter Name="VALUE" UId="784">
+                    <Blank Num="1" UId="785" />
+                    <Token Text=":=" UId="786" />
+                    <Blank Num="1" UId="787" />
+                    <Access Scope="LocalVariable" UId="788">
+                      <Symbol UId="789">
+                        <Component Name="valorBruto" UId="790" />
                       </Symbol>
                     </Access>
                   </Parameter>
-                  <Token Text="," UId="783" />
-                  <Blank Num="1" UId="784" />
-                  <Parameter Name="MAX" UId="785">
-                    <Blank Num="1" UId="786" />
-                    <Token Text=":=" UId="787" />
-                    <Blank Num="1" UId="788" />
-                    <Access Scope="GlobalVariable" UId="789">
-                      <Symbol UId="790">
-                        <Component Name="DB_IHM" UId="791">
-                          <BooleanAttribute Name="HasQuotes" UId="792">true</BooleanAttribute>
+                  <Token Text="," UId="791" />
+                  <Blank Num="1" UId="792" />
+                  <Parameter Name="MAX" UId="793">
+                    <Blank Num="1" UId="794" />
+                    <Token Text=":=" UId="795" />
+                    <Blank Num="1" UId="796" />
+                    <Access Scope="GlobalVariable" UId="797">
+                      <Symbol UId="798">
+                        <Component Name="DB_IHM" UId="799">
+                          <BooleanAttribute Name="HasQuotes" UId="800">true</BooleanAttribute>
                         </Component>
-                        <Token Text="." UId="793" />
-                        <Component Name="Param" UId="794" />
-                        <Token Text="." UId="795" />
-                        <Component Name="TT105_Raw_Max" UId="796" />
+                        <Token Text="." UId="801" />
+                        <Component Name="Param" UId="802" />
+                        <Token Text="." UId="803" />
+                        <Component Name="TT105_Raw_Max" UId="804" />
                       </Symbol>
                     </Access>
                   </Parameter>
-                  <Token Text=")" UId="798" />
+                  <Token Text=")" UId="806" />
                 </Instruction>
               </Access>
-              <Token Text=";" UId="799" />
-              <NewLine Num="1" UId="800" />
-              <Blank Num="1" UId="801" />
-              <Access Scope="GlobalVariable" UId="802">
-                <Symbol UId="803">
-                  <Component Name="DB_IHM" UId="804">
-                    <BooleanAttribute Name="HasQuotes" UId="805">true</BooleanAttribute>
+              <Token Text=";" UId="807" />
+              <NewLine Num="1" UId="808" />
+              <Blank Num="1" UId="809" />
+              <Access Scope="GlobalVariable" UId="810">
+                <Symbol UId="811">
+                  <Component Name="DB_IHM" UId="812">
+                    <BooleanAttribute Name="HasQuotes" UId="813">true</BooleanAttribute>
                   </Component>
-                  <Token Text="." UId="806" />
-                  <Component Name="IOLink" UId="807" />
-                  <Token Text="." UId="808" />
-                  <Component Name="TE105a_Temp_C" UId="809" />
+                  <Token Text="." UId="814" />
+                  <Component Name="IOLink" UId="815" />
+                  <Token Text="." UId="816" />
+                  <Component Name="TE105a_Temp_C" UId="817" />
                 </Symbol>
               </Access>
-              <Blank Num="1" UId="810" />
-              <Token Text=":=" UId="811" />
-              <Blank Num="1" UId="812" />
-              <Access Scope="Call" UId="813">
-                <Instruction Name="SCALE_X" UId="814">
-                  <Token Text="(" UId="815" />
-                  <Parameter Name="MIN" UId="816">
-                    <Blank Num="1" UId="817" />
-                    <Token Text=":=" UId="818" />
-                    <Blank Num="1" UId="819" />
-                    <Access Scope="GlobalVariable" UId="820">
-                      <Symbol UId="821">
-                        <Component Name="DB_IHM" UId="822">
-                          <BooleanAttribute Name="HasQuotes" UId="823">true</BooleanAttribute>
+              <Blank Num="1" UId="818" />
+              <Token Text=":=" UId="819" />
+              <Blank Num="1" UId="820" />
+              <Access Scope="Call" UId="821">
+                <Instruction Name="SCALE_X" UId="822">
+                  <Token Text="(" UId="823" />
+                  <Parameter Name="MIN" UId="824">
+                    <Blank Num="1" UId="825" />
+                    <Token Text=":=" UId="826" />
+                    <Blank Num="1" UId="827" />
+                    <Access Scope="GlobalVariable" UId="828">
+                      <Symbol UId="829">
+                        <Component Name="DB_IHM" UId="830">
+                          <BooleanAttribute Name="HasQuotes" UId="831">true</BooleanAttribute>
                         </Component>
-                        <Token Text="." UId="824" />
-                        <Component Name="Param" UId="825" />
-                        <Token Text="." UId="826" />
-                        <Component Name="TT105_Min_C" UId="827" />
+                        <Token Text="." UId="832" />
+                        <Component Name="Param" UId="833" />
+                        <Token Text="." UId="834" />
+                        <Component Name="TT105_Min_C" UId="835" />
                       </Symbol>
                     </Access>
                   </Parameter>
-                  <Token Text="," UId="828" />
-                  <Blank Num="1" UId="829" />
-                  <Parameter Name="VALUE" UId="830">
-                    <Blank Num="1" UId="831" />
-                    <Token Text=":=" UId="832" />
-                    <Blank Num="1" UId="833" />
-                    <Access Scope="LocalVariable" UId="834">
-                      <Symbol UId="835">
-                        <Component Name="valorNormalizado" UId="836" />
+                  <Token Text="," UId="836" />
+                  <Blank Num="1" UId="837" />
+                  <Parameter Name="VALUE" UId="838">
+                    <Blank Num="1" UId="839" />
+                    <Token Text=":=" UId="840" />
+                    <Blank Num="1" UId="841" />
+                    <Access Scope="LocalVariable" UId="842">
+                      <Symbol UId="843">
+                        <Component Name="valorNormalizado" UId="844" />
                       </Symbol>
                     </Access>
                   </Parameter>
-                  <Token Text="," UId="837" />
-                  <Blank Num="1" UId="838" />
-                  <Parameter Name="MAX" UId="839">
-                    <Blank Num="1" UId="840" />
-                    <Token Text=":=" UId="841" />
-                    <Blank Num="1" UId="842" />
-                    <Access Scope="GlobalVariable" UId="843">
-                      <Symbol UId="844">
-                        <Component Name="DB_IHM" UId="845">
-                          <BooleanAttribute Name="HasQuotes" UId="846">true</BooleanAttribute>
+                  <Token Text="," UId="845" />
+                  <Blank Num="1" UId="846" />
+                  <Parameter Name="MAX" UId="847">
+                    <Blank Num="1" UId="848" />
+                    <Token Text=":=" UId="849" />
+                    <Blank Num="1" UId="850" />
+                    <Access Scope="GlobalVariable" UId="851">
+                      <Symbol UId="852">
+                        <Component Name="DB_IHM" UId="853">
+                          <BooleanAttribute Name="HasQuotes" UId="854">true</BooleanAttribute>
                         </Component>
-                        <Token Text="." UId="847" />
-                        <Component Name="Param" UId="848" />
-                        <Token Text="." UId="849" />
-                        <Component Name="TT105_Max_C" UId="850" />
+                        <Token Text="." UId="855" />
+                        <Component Name="Param" UId="856" />
+                        <Token Text="." UId="857" />
+                        <Component Name="TT105_Max_C" UId="858" />
                       </Symbol>
                     </Access>
                   </Parameter>
-                  <Token Text=")" UId="852" />
+                  <Token Text=")" UId="860" />
                 </Instruction>
               </Access>
-              <Token Text=";" UId="853" />
-              <NewLine Num="2" UId="854" />
-              <Blank Num="1" UId="855" />
-              <LineComment Inserted="false" NoClosingBracket="false" UId="856">
-                <Text UId="857"> Um único PQI para o conversor (os dois canais)</Text>
+              <Token Text=";" UId="861" />
+              <NewLine Num="2" UId="862" />
+              <Blank Num="1" UId="863" />
+              <LineComment Inserted="false" NoClosingBracket="false" UId="864">
+                <Text UId="865"> Validade: um único PQI para o conversor (bit 7 = PD válido) E o status de cada canal = 0 (0 = medição OK).</Text>
               </LineComment>
-              <NewLine Num="1" UId="858" />
-              <Blank Num="1" UId="859" />
-              <Access Scope="GlobalVariable" UId="860">
-                <Symbol UId="861">
-                  <Component Name="DB_IHM" UId="862">
-                    <BooleanAttribute Name="HasQuotes" UId="863">true</BooleanAttribute>
+              <NewLine Num="1" UId="866" />
+              <Blank Num="1" UId="867" />
+              <LineComment Inserted="false" NoClosingBracket="false" UId="868">
+                <Text UId="869"> O DB_IHM tem só um TT105_OK para os dois canais: fica 1 só se a porta e os dois canais estiverem OK.</Text>
+              </LineComment>
+              <NewLine Num="1" UId="870" />
+              <Blank Num="1" UId="871" />
+              <LineComment Inserted="false" NoClosingBracket="false" UId="872">
+                <Text UId="873"> Com TT105_OK = 0 as temperaturas continuam sendo calculadas: conferir o TT105_OK.</Text>
+              </LineComment>
+              <NewLine Num="1" UId="874" />
+              <Blank Num="1" UId="875" />
+              <Access Scope="GlobalVariable" UId="876">
+                <Symbol UId="877">
+                  <Component Name="DB_IHM" UId="878">
+                    <BooleanAttribute Name="HasQuotes" UId="879">true</BooleanAttribute>
                   </Component>
-                  <Token Text="." UId="864" />
-                  <Component Name="IOLink" UId="865" />
-                  <Token Text="." UId="866" />
-                  <Component Name="TT105_OK" UId="867" />
+                  <Token Text="." UId="880" />
+                  <Component Name="IOLink" UId="881" />
+                  <Token Text="." UId="882" />
+                  <Component Name="TT105_OK" UId="883" />
                 </Symbol>
               </Access>
-              <Blank Num="1" UId="868" />
-              <Token Text=":=" UId="869" />
-              <Blank Num="1" UId="870" />
-              <Access Scope="GlobalVariable" UId="871">
-                <Symbol UId="872">
-                  <Component Name="IOL_TT105_PQI" UId="873">
-                    <BooleanAttribute Name="HasQuotes" UId="874">true</BooleanAttribute>
+              <Blank Num="1" UId="884" />
+              <Token Text=":=" UId="885" />
+              <Blank Num="1" UId="886" />
+              <Access Scope="GlobalVariable" UId="887">
+                <Symbol UId="888">
+                  <Component Name="IOL_TT105_PQI" UId="889">
+                    <BooleanAttribute Name="HasQuotes" UId="890">true</BooleanAttribute>
                   </Component>
-                  <Token Text="." UId="875" />
-                  <Token Text="%X7" UId="876" />
+                  <Token Text="." UId="891" />
+                  <Token Text="%X7" UId="892" />
                 </Symbol>
               </Access>
-              <Token Text=";" UId="877" />
-              <NewLine Num="1" UId="878" />
+              <Blank Num="1" UId="893" />
+              <Token Text="AND" UId="894" />
+              <Blank Num="1" UId="895" />
+              <Token Text="(" UId="896" />
+              <Access Scope="GlobalVariable" UId="897">
+                <Symbol UId="898">
+                  <Component Name="IOL_TE105B_ST" UId="899">
+                    <BooleanAttribute Name="HasQuotes" UId="900">true</BooleanAttribute>
+                  </Component>
+                </Symbol>
+              </Access>
+              <Blank Num="1" UId="901" />
+              <Token Text="=" UId="902" />
+              <Blank Num="1" UId="903" />
+              <Access Scope="LiteralConstant" UId="904">
+                <Constant UId="905">
+                  <ConstantValue UId="907">0</ConstantValue>
+                </Constant>
+              </Access>
+              <Token Text=")" UId="908" />
+              <Blank Num="1" UId="909" />
+              <Token Text="AND" UId="910" />
+              <Blank Num="1" UId="911" />
+              <Token Text="(" UId="912" />
+              <Access Scope="GlobalVariable" UId="913">
+                <Symbol UId="914">
+                  <Component Name="IOL_TE105A_ST" UId="915">
+                    <BooleanAttribute Name="HasQuotes" UId="916">true</BooleanAttribute>
+                  </Component>
+                </Symbol>
+              </Access>
+              <Blank Num="1" UId="917" />
+              <Token Text="=" UId="918" />
+              <Blank Num="1" UId="919" />
+              <Access Scope="LiteralConstant" UId="920">
+                <Constant UId="921">
+                  <ConstantValue UId="923">0</ConstantValue>
+                </Constant>
+              </Access>
+              <Token Text=")" UId="924" />
+              <Token Text=";" UId="925" />
+              <NewLine Num="1" UId="926" />
             </StructuredText>
           </NetworkSource>
           <ProgrammingLanguage>SCL</ProgrammingLanguage>
