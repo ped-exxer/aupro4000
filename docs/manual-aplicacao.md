@@ -870,7 +870,7 @@ mostra ≈ 2780 rpm e a tela mostra 100 %.
 | X0.1 | LT-105, nível do reservatório | %ID200 (dados), %IB208 (PQI) |
 | X0.2 | FTIT-105, vazão e temperatura do retorno | %ID220–%ID232, %IB236 |
 | X0.3 | PTT-105, pressão do TQ-01 | %ID240, %IB248 |
-| X0.4 | Conversor 2 × 0..10 V com dois conversores PT100 (TT-105a, TT-105b) | %IW260 (canal 1), %IW262 (canal 2), %IB268 |
+| X0.4 | Conversor ifm DP3222 (2 entradas 0..10 V) com dois conversores PT100: canal 1 = TE-105b (reservatório), canal 2 = TE-105a (TQ-02) | %IW260 valor e %IB263 status (canal 1), %IW264 valor e %IB267 status (canal 2), %IB268 (PQI) |
 | X0.5 | Torre de sinalização ifm DV2520 (5 segmentos RGB) | %QD280 e %QD284 (saída, 6 bytes), %IB288 (PQI); %ID280 sem uso (a DV2520 não tem entrada) |
 | X0.6 | PTT-106, pressão do ar de instrumento | %ID300, %IB308 |
 | X0.7 | Saída digital "HABILITA FY105" (RA5 → DI2 do FY105) | %Q320.0 (fica em 0: o FY105 vai pelo telegrama) |
@@ -878,6 +878,12 @@ mostra ≈ 2780 rpm e a tela mostra 100 %.
 
 O bit 7 do PQI de cada porta diz se os dados são válidos. As escalas do FC8 são **provisórias** (0..27648 como ponto de
 partida): falta confirmar o modelo ifm e a IODD de cada instrumento.
+
+**Temperaturas (X0.4, ifm DP3222).** Leitura em campo de 09/12/2026: os dados de processo têm 8 bytes, 4 por canal:
+valor de 16 bits em mV (0..10000 = 0..10 V), byte de escala (16#FD = 10^-3, mV → V) e byte de status (0 = OK). O
+FC8 escala o valor de 0..10000 mV para `TT105_Min_C`..`TT105_Max_C` (hoje 0..100 °C, **provisório**: a faixa dos
+transmissores não foi confirmada) e faz `TT105_OK` = PQI bit 7 **e** status dos dois canais = 0. Até 09/12/2026 o
+canal 2 estava lido em %IW262 (escala e status do canal 1, −2,78 °C) e a escala era 0..27648.
 
 **Torre de sinalização (X0.5).** A torre acende inteira numa cor só (os 5 segmentos iguais), a do estado de maior
 prioridade (FC5, seção 7):
@@ -995,6 +1001,9 @@ Previsto, a implementar no projeto TIA (o responsável do projeto escreve; nada 
 | TE-105a e TE-105b trocados | No programa do CLP, o canal 1 do conversor X0.4 (`TT105a`) é a temperatura do **reservatório** e o canal 2 (`TT105b`) a do **TQ-02**; no P&ID e no contrato, TE-105a = TQ-02 e TE-105b = reservatório. Qual é a ligação real e qual nome vale? | Projetista da bancada / responsável pelo CLP |
 | Escravos PROFIBUS PA | Na última verificação registrada, os Vivace (endereços 10 a 14) estavam com erro e os valores em 0; os inversores (3 e 4) comunicavam. Conferir o estado atual | Responsável do projeto, na bancada |
 | Sentido dos contatos | LSL-105, FSL-102 e falha dos inversores (`DB_IHM.Param`) ainda a conferir no campo | Responsável do projeto, na bancada |
+| Faixa das temperaturas TE-105a/b | Confirmar a faixa dos transmissores de temperatura do DP3222 (X0.4; hoje 0–10 V = 0–100 °C, provisório, `DB_IHM.Param.TT105_*`) | Responsável do projeto, na bancada |
+| FV-102 (VVP10) | Ligar o ar de instrumento e conferir o curso e a autocalibração do VVP10 (em 09/12/2026 o readback era 15,5 % com SP 0 e a POS_D intermediária) | Responsável do projeto, na bancada |
+| VTT10 sem comunicação | O VTT10 (TIT-104, PROFIBUS PA endereço 13) está sem comunicação: conferir ligação, endereço e terminação | Responsável do projeto, na bancada |
 | Escalas IO-Link e da FV-105 | Confirmar modelo ifm e IODD de cada instrumento; valores brutos da FV-105 (`FV105_Raw_0`/`_100`); o AL1306 ainda precisava receber o nome PROFINET | Responsável do projeto |
 | Nível do TQ-02 | Escala do LIT-101 calibrada em campo em 09/12/2026 (offset −161.157, fator 0.0522424 L/unidade, reta pelos pontos de 5 % e 100 %, 100 % = 25,00 L com o nível parado; o ponto de 50 % lê ~51,5 %; ver `docs/instrumentos-notas.md`). A unidade do bruto do VPT10 não foi confirmada (provável Pa) | Responsável do projeto, na bancada |
 | Tempos da estimativa de ciclo | Medir na bancada (aquecer, resfriar, pressurizar, devolver) e ajustar `packages/dominio/src/ciclo.ts`; a potência do resistor TZ-104 não é conhecida (decisão 10 do ROTEIRO, aberta) | Projetista da bancada |

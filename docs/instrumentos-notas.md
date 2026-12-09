@@ -503,6 +503,9 @@ PTT-106, TE-105a e TE-105b não têm endereço no `MB_Simulador`.
 - No DB `MES`: o CLP escreve `TemperaturaTq02` (byte 82, `Real`, °C) a cada ciclo e `TemperaturaProduto` (byte 58,
   °C) no fim da transferência da última rodada. Não existe no `MB_Simulador`.
 - Loja/MES: usa. É a temperatura do produto que a qualidade confere.
+- No CLP: canal 2 do conversor ifm DP3222 na porta X0.4 do AL1306: valor em mV em %IW264 (`IOL_TE105A_CH2`), status
+  em %IB267 (`IOL_TE105A_ST`, 0 = OK). Em 09/12/2026 lia 3025 mV. **Pendência:** confirmar a faixa do transmissor
+  (hoje 0–10 V = 0–100 °C, provisório; 3025 mV → ≈30,3 °C).
 
 ### TE-105b: temperatura do reservatório
 
@@ -515,6 +518,9 @@ PTT-106, TE-105a e TE-105b não têm endereço no `MB_Simulador`.
 - Loja/MES: usa. A partir da 2ª rodada, a B1 enche o TQ-01 com água do reservatório: a estimativa de ciclo do MES
   usa essa temperatura para calcular quanto a rodada vai aquecer ou resfriar (`packages/dominio/src/ciclo.ts`), e o
   sequenciamento aproveita isso (ROTEIRO, seção 2).
+- No CLP: canal 1 do conversor ifm DP3222 na porta X0.4 do AL1306: valor em mV em %IW260 (`IOL_TE105B_CH1`), status
+  em %IB263 (`IOL_TE105B_ST`, 0 = OK). Em 09/12/2026 lia 2980 mV. **Pendência:** confirmar a faixa do transmissor
+  (hoje 0–10 V = 0–100 °C, provisório; 2980 mV → ≈29,8 °C).
 
 ### FTIT-105: vazão e temperatura do retorno
 
